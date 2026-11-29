@@ -51,6 +51,17 @@ export async function info() {
   if (!CLOUD) return null;
   try { const r = await call("info", {}, 10000); return r && r.ok ? r : null; } catch { return null; }
 }
+/* đơn đăng ký PRO: tạo đơn và báo đã chuyển khoản */
+export async function order(plan) {
+  const r = await call("order", { session: get(LS_SESS), plan });
+  if (!r.ok) throw new Error(r.code === "auth" ? "Phiên đăng nhập đã hết hạn, hãy đăng nhập lại." : r.msg || "Không tạo được đơn, thử lại sau.");
+  return r;
+}
+export async function paid(code) {
+  const r = await call("paid", { session: get(LS_SESS), code });
+  if (!r.ok) throw new Error(r.msg || "Không gửi được, thử lại sau.");
+  return r;
+}
 export function logout() { del(LS_SESS); del(LS_ACCT); acct.data = null; acct.checkedAt = 0; acct.error = ""; try { window.google?.accounts?.id?.disableAutoSelect(); } catch {} }
 
 /* Trả về true nếu có dữ liệu dùng được (mới từ máy chủ hoặc bản lưu còn hạn khi mất mạng) */

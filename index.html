@@ -272,28 +272,89 @@ button.btn.sm { padding: 6px 12px; font-size: 13px; }
 .acctbtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .acctbtns a.btn { text-decoration: none; }
 .pricestrip { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--stamp) 40%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--stamp) 6%, var(--sheet)); color: var(--ink); text-decoration: none; }
 .pricestrip b { font: 700 15px var(--font-body); } .pricestrip span { color: var(--stamp); font-weight: 600; white-space: nowrap; }
-.pricing { display: grid; gap: 18px; }
-.pcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
-.pcard { border: 1px solid var(--line); border-radius: 16px; background: var(--sheet); padding: 22px; display: grid; gap: 12px; }
-.pcard.pro { border: 2px solid var(--stamp); box-shadow: 0 8px 28px color-mix(in srgb, var(--stamp) 14%, transparent); }
-.pcard h3 { margin: 0; font: 700 18px var(--font-body); display: flex; gap: 8px; align-items: center; }
-.pcard .tag { font: 700 11px var(--font-body); padding: 3px 8px; border-radius: 999px; background: var(--stamp); color: #fff; }
-.pprice { font: 800 34px var(--font-body); line-height: 1.1; } .pprice small { font: 500 15px var(--font-body); color: var(--muted); }
-.palt { margin: -6px 0 0; color: var(--muted); font-size: 14px; } .palt b { color: var(--ink); }
-.plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 14px; }
-.plist li { display: grid; grid-template-columns: 20px 1fr auto; gap: 6px; align-items: baseline; }
-.plist li::before { content: "✓"; color: var(--ok); font-weight: 700; } .plist li.dim::before { content: "•"; color: var(--muted); }
-.plist li em { font-style: normal; color: var(--muted); white-space: nowrap; }
-.plist .sub { grid-template-columns: 1fr; font: 700 12px var(--font-body); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; margin-top: 6px; } .plist .sub::before { content: none; }
-.zalobtn { display: inline-flex; justify-content: center; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 10px; background: #0068ff; color: #fff; font: 700 15px var(--font-body); text-decoration: none; }
-.zalobtn:hover { filter: brightness(1.08); }
-.psteps { counter-reset: st; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-.psteps li { counter-increment: st; border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); padding: 14px 14px 14px 54px; position: relative; font-size: 14px; }
-.psteps li::before { content: counter(st); position: absolute; left: 14px; top: 13px; width: 28px; height: 28px; border-radius: 50%; background: var(--stamp); color: #fff; display: grid; place-items: center; font-weight: 700; }
-.psteps b { display: block; margin-bottom: 2px; }
+.pagehead.center { justify-items: center; text-align: center; max-width: none; width: 100%; grid-template-columns: minmax(0, 1fr) !important; }
+.pagehead.center > * { grid-column: 1 / -1 !important; }
+.pagehead.center h1 { font-size: 34px; } .pagehead.center .sub { max-width: 60ch; }
+.pagehead.center .trust { padding: 6px 18px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 12%, var(--sheet)); border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent); font-weight: 600; }
+.pricing { display: grid; gap: 22px; }
+.pcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; align-items: stretch; }
+.pcard { position: relative; border: 1px solid var(--line); border-radius: 18px; background: var(--sheet); padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 6px 24px rgba(16, 24, 40, .06); }
+.pcard.pro { border: 2px solid #d93a2b; background: linear-gradient(180deg, color-mix(in srgb, #d93a2b 6%, var(--sheet)), var(--sheet) 55%); box-shadow: 0 10px 34px color-mix(in srgb, #d93a2b 16%, transparent); }
+.phead { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.part svg { width: 150px; height: auto; display: block; } .pro .part svg { width: 120px; }
+.pcard h3 { margin: 0; font: 800 24px var(--font-body); } .pcard h3 .red { color: #d93a2b; }
+.pprice { font: 800 46px var(--font-body); line-height: 1.05; letter-spacing: -.02em; margin-top: 4px; } .pprice small { font: 500 17px var(--font-body); color: var(--muted); letter-spacing: 0; }
+.palt { margin: 4px 0 0; color: var(--muted); font-size: 14.5px; } .palt b { color: var(--ink); }
+.palt.alts { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 15px; }
+.pbadge { position: absolute; top: -2px; right: -2px; background: #d93a2b; color: #fff; font: 700 12.5px var(--font-body); padding: 6px 14px; border-radius: 0 16px 0 12px; }
+.pcols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; }
+@media (max-width: 520px) { .pcols { grid-template-columns: 1fr; } .part svg { width: 110px; } .pro .part svg { width: 90px; } .pprice { font-size: 38px; } }
+.psub { display: inline-block; font: 700 13.5px var(--font-body); padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 12%, var(--sheet)); margin-bottom: 10px; }
+.psub.g { background: color-mix(in srgb, var(--ok) 13%, var(--sheet)); }
+.plist { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 14.5px; }
+.plist li { display: flex; gap: 8px; align-items: flex-start; } .plist .ck { flex: none; width: 18px; height: 18px; color: var(--ok); margin-top: 1px; }
+.plist.two { grid-template-columns: 1fr 1fr; gap: 12px 18px; padding-top: 16px; border-top: 1px solid var(--line); flex: 1; align-content: start; }
+@media (max-width: 520px) { .plist.two { grid-template-columns: 1fr; } }
+.plist .more details summary { cursor: pointer; list-style: none; display: flex; gap: 8px; color: var(--ink); } .plist .more details summary::-webkit-details-marker { display: none; }
+.plist .more ul { list-style: none; margin: 8px 0 0 26px; padding: 0; display: grid; gap: 5px; font-size: 13.5px; color: var(--muted); }
+.plist .more ul li { display: flex; justify-content: space-between; gap: 10px; } .plist .more em { font-style: normal; }
+.pbtn { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 12px; font: 700 16px var(--font-body); text-decoration: none; cursor: pointer; border: 1px solid transparent; }
+.pbtn.red { background: linear-gradient(180deg, #e2483a, #c8321f); color: #fff; box-shadow: 0 6px 16px color-mix(in srgb, #d93a2b 30%, transparent); }
+.pbtn.red:hover { filter: brightness(1.06); } .pbtn:disabled { opacity: .55; cursor: default; }
+.pbtn.ghost { background: var(--sheet); color: #2f6fdc; border-color: color-mix(in srgb, #2f6fdc 45%, transparent); }
+.pbtn.zalo { background: #0068ff; color: #fff; }
+.pcard .pbtn { width: 100%; }
+.psteps { position: relative; border: 1px solid var(--line); border-radius: 18px; padding: 26px 18px 18px; background: var(--sheet); }
+.psteps h2 { position: absolute; top: -11px; left: 0; right: 0; margin: 0; text-align: center; font: 800 14px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.psteps h2 span { background: var(--paper); padding: 0 14px; }
+.psteps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; }
+.psteps li { position: relative; display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 14px; background: color-mix(in srgb, var(--muted) 5%, var(--sheet)); }
+.psteps li + li::before { content: "→"; position: absolute; left: -28px; top: 50%; transform: translateY(-50%); color: #2f6fdc; font-size: 20px; }
+.psteps i { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #2f6fdc; color: #fff; font: 700 14px var(--font-body); font-style: normal; }
+.psteps b { display: block; font-size: 15px; } .psteps span { font-size: 13px; color: var(--muted); }
+@media (max-width: 760px) { .psteps ol { grid-template-columns: 1fr; gap: 10px; } .psteps li + li::before { content: none; } }
 .faq { display: grid; gap: 8px; } .faq details { border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); padding: 12px 14px; }
 .faq summary { cursor: pointer; font-weight: 600; } .faq p { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
-.pricing h2 { font: 700 13px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 6px 0 0; }
+.faqh { font: 700 13px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 6px 0 0; }
+/* cửa sổ đăng ký PRO */
+body.modal-open { overflow: hidden; }
+.bmodal { position: fixed; inset: 0; z-index: 200; background: rgba(15, 23, 42, .55); display: grid; place-items: center; padding: 16px; overflow: auto; }
+.bmodal[hidden] { display: none; }
+.bbox { position: relative; width: min(560px, 100%); background: var(--sheet); color: var(--ink); border-radius: 18px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.3); max-height: calc(100vh - 32px); overflow: auto; }
+.bx { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 24px; cursor: pointer; }
+.bx:hover { background: color-mix(in srgb, var(--muted) 14%, transparent); }
+.bsteps { list-style: none; margin: 0 40px 14px 0; padding: 0; display: flex; gap: 6px; font-size: 13px; color: var(--muted); }
+.bsteps li { display: flex; align-items: center; gap: 6px; flex: 1; } .bsteps li + li::before { content: ""; flex: 0 0 14px; height: 2px; background: var(--line); }
+.bsteps i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--font-body); font-style: normal; border: 1.5px solid var(--line); }
+.bsteps li.on { color: var(--ink); font-weight: 700; } .bsteps li.on i { background: #d93a2b; border-color: #d93a2b; color: #fff; }
+.bsteps li.done i { background: var(--ok); border-color: var(--ok); color: #fff; }
+.bh { margin: 0 0 12px; font: 800 19px var(--font-body); }
+.bplans { display: grid; gap: 8px; }
+.bplan { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; align-items: center; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; }
+.bplan input { accent-color: #d93a2b; } .bplan.on { border-color: #d93a2b; background: color-mix(in srgb, #d93a2b 6%, var(--sheet)); }
+.bplan .bn { font: 700 15.5px var(--font-body); } .bplan .bp { font: 800 17px var(--font-body); }
+.bplan .bt { grid-column: 2 / 4; font-size: 12.5px; color: var(--ok); font-weight: 600; }
+.bacct { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--muted) 7%, var(--sheet)); }
+.bacct b { display: block; font-size: 14.5px; } .bacct small { color: var(--muted); font-size: 13px; }
+.bav { width: 38px; height: 38px; border-radius: 50%; background: #1f8a5b; color: #fff; display: grid; place-items: center; font: 700 16px var(--font-body); }
+.bok { margin-left: auto; font-size: 12.5px; color: var(--ok); font-weight: 600; } .bgsi { min-height: 44px; }
+.bmsg { margin: 10px 0 0; color: var(--bad, #c0392b); font-size: 13.5px; } .bmsg:empty { display: none; }
+.bact { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 16px; } .bact.c { justify-content: center; }
+.bact .pbtn { min-height: 44px; font-size: 15px; }
+.bpay { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: start; }
+@media (max-width: 540px) { .bpay { grid-template-columns: 1fr; justify-items: center; } .binfo { width: 100%; } }
+.bqr { display: grid; gap: 6px; text-align: center; } .bqr img { width: 220px; height: 220px; border-radius: 12px; background: #fff; border: 1px solid var(--line); object-fit: contain; }
+.bqr small { color: var(--muted); font-size: 12px; }
+.binfo { display: grid; gap: 6px; }
+.brow { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 8px; background: color-mix(in srgb, var(--muted) 6%, var(--sheet)); font-size: 14px; }
+.brow span { color: var(--muted); font-size: 13px; } .brow b { overflow-wrap: anywhere; } .brow b.hl { color: #d93a2b; }
+.bcopy { border: 1px solid var(--line); background: var(--sheet); color: var(--ink); border-radius: 6px; padding: 3px 8px; font: 600 12px var(--font-body); cursor: pointer; }
+.bnote { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+.bnob { padding: 14px; border-radius: 12px; background: color-mix(in srgb, #0068ff 8%, var(--sheet)); }
+.bdone { text-align: center; display: grid; gap: 8px; justify-items: center; } .bdone p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+.bbig { font-size: 48px; }
+.bspin { width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--line); border-top-color: #d93a2b; animation: bspin 1s linear infinite; }
+@keyframes bspin { to { transform: rotate(360deg); } }
 .grp h2 { font: 700 13px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
 .toolgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 .toolcard { position: relative; display: grid; grid-template-columns: 48px 1fr; gap: 4px 14px; align-items: start; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--sheet); color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
@@ -544,6 +605,9 @@ button.btn.sm { padding: 6px 12px; font-size: 13px; }
   <div id="viewExcel" role="tabpanel" hidden style="display:grid; gap:20px;"></div>
   <div id="viewMatKhau" role="tabpanel" hidden style="display:grid; gap:20px;"></div>
   <div id="viewBangGia" hidden></div>
+  <div class="bmodal" id="buyModal" hidden role="dialog" aria-modal="true" aria-label="Đăng ký PDF Vạn Năng PRO">
+    <div class="bbox"><button class="bx" type="button" id="buyX" aria-label="Đóng">×</button><div id="buyBody"></div></div>
+  </div>
 </main>
 
 <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="vTitle" hidden>
@@ -1405,60 +1469,153 @@ $("viewHome").innerHTML = GROUPS.map((g) => `<section class="grp" aria-label="${
   `</div></section>`).join("");
 $("viewHome").insertAdjacentHTML("beforeend", `<a class="pricestrip" href="#bang-gia"><b>⭐ Bản PRO: dùng không giới hạn tất cả công cụ</b><span>Xem bảng giá →</span></a>`);
 /* ---------- trang Bảng giá ---------- */
-const PRICING = { half: 59000, year: 99000, forever: 269000, zalo: "0979992697", devices: 2 };   // dự phòng khi chưa lấy được từ máy chủ
+const PRICING = { half: 59000, year: 99000, forever: 399000, zalo: "0979992697", devices: 2, bank: null };   // dự phòng khi chưa lấy được từ máy chủ
 let pricingLoaded = false;
 const vnd = (n) => Number(n).toLocaleString("vi-VN") + "đ";
+const ICK = `<svg class="ck" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ART_TRIAL = `<svg viewBox="0 0 170 120" aria-hidden="true"><rect x="22" y="14" width="118" height="78" rx="8" fill="#e8f0fe" stroke="#3b82f6" stroke-width="4"/><rect x="34" y="26" width="94" height="54" rx="3" fill="#fff"/><path d="M8 98h154l-10 10H18z" fill="#3b82f6"/><rect x="66" y="31" width="30" height="40" rx="4" fill="#e74c3c"/><text x="81" y="56" text-anchor="middle" font-family="Arial" font-weight="700" font-size="10" fill="#fff">PDF</text><circle cx="124" cy="78" r="16" fill="#22a06b"/><path d="M116 78l6 6 10-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M148 18l8-6M150 30h9M144 8l3-8" stroke="#3b82f6" stroke-width="4" stroke-linecap="round"/></svg>`;
+const ART_PRO = `<svg viewBox="0 0 150 130" aria-hidden="true"><circle cx="75" cy="76" r="50" fill="#fde8e4"/><path d="M42 34l12 14 21-22 21 22 12-14-5 28H47z" fill="#f5b400" stroke="#d99a00" stroke-width="2" stroke-linejoin="round"/><circle cx="42" cy="33" r="5" fill="#f5b400"/><circle cx="75" cy="24" r="5" fill="#f5b400"/><circle cx="108" cy="33" r="5" fill="#f5b400"/><rect x="47" y="62" width="56" height="56" rx="8" fill="#e74c3c"/><path d="M87 62h8l8 8v8H95a8 8 0 0 1-8-8z" fill="#c0392b"/><text x="75" y="98" text-anchor="middle" font-family="Arial" font-weight="800" font-size="17" fill="#fff">PDF</text><path d="M18 60l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM132 52l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM128 104l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#f5b400"/></svg>`;
 function renderPricing() {
-  const P = PRICING, free = Object.keys(KIND_NAME).filter((k) => isFreeKind(k)), trial = Object.keys(KIND_NAME).filter((k) => !isFreeKind(k));
-  const zl = String(P.zalo || "").replace(/\D/g, "");
+  const P = PRICING, isPro = proActive();
+  const free = Object.keys(KIND_NAME).filter((k) => isFreeKind(k));
+  const trial = Object.keys(KIND_NAME).filter((k) => !isFreeKind(k)), q = (k) => (P.free && P.free[k] > 0 ? P.free[k] : FREE[k]);
+  const top = ["hd", "xml", "nhan"].filter((k) => trial.includes(k)), rest = trial.filter((k) => !top.includes(k));
+  const alt = [P.half ? `<span><b>${vnd(P.half)}</b> / 6 tháng</span>` : "", P.forever ? `<span><b>${vnd(P.forever)}</b> vĩnh viễn</span>` : ""].filter(Boolean).join("");
   $("viewBangGia").innerHTML = `<div class="pricing">
   <div class="pcards">
-    <div class="pcard">
-      <h3>Dùng thử</h3>
-      <div class="pprice">0đ</div>
-      <p class="palt">Đăng nhập Google là dùng được, không cần thẻ thanh toán.</p>
-      <ul class="plist">
-        <li class="sub">Miễn phí không giới hạn</li>
-        ${free.map((k) => `<li>${KIND_NAME[k]}</li>`).join("")}<li>Nén file dưới ${NEN_FREE_MB} MB</li><li>Gỡ mật khẩu PDF</li>
-        <li class="sub">Dùng thử có giới hạn</li>
-        ${trial.map((k) => `<li class="dim">${KIND_NAME[k]}<em>${(P.free && P.free[k] > 0 ? P.free[k] : FREE[k])} ${unitOf(k)}</em></li>`).join("")}
+    <section class="pcard trial">
+      <div class="phead"><div><h3>Dùng thử</h3><div class="pprice">0đ</div><p class="palt">Đăng nhập Google để sử dụng</p></div><div class="part">${ART_TRIAL}</div></div>
+      <div class="pcols">
+        <div><div class="psub g">🎁 Miễn phí không giới hạn</div><ul class="plist">${free.map((k) => `<li>${ICK}${KIND_NAME[k]}</li>`).join("")}<li>${ICK}Nén file dưới ${NEN_FREE_MB} MB</li><li>${ICK}Gỡ mật khẩu PDF</li></ul></div>
+        <div><div class="psub">🕘 Dùng thử tính năng nâng cao</div><ul class="plist">${top.map((k) => `<li>${ICK}${KIND_NAME[k]}: ${q(k)} ${unitOf(k)}</li>`).join("")}
+          <li class="more"><details><summary>${ICK}Các công cụ khác theo hạn mức</summary><ul>${rest.map((k) => `<li>${KIND_NAME[k]}<em>${q(k)} ${unitOf(k)}</em></li>`).join("")}</ul></details></li></ul></div>
+      </div>
+      <a class="pbtn ghost" href="./">Khám phá ngay ›</a>
+    </section>
+    <section class="pcard pro">
+      <span class="pbadge">★ Khuyên dùng</span>
+      <div class="phead"><div><h3>PDF Vạn Năng <span class="red">PRO</span></h3>
+        ${P.year ? `<div class="pprice">${vnd(P.year)} <small>/ năm</small></div>` : P.forever ? `<div class="pprice">${vnd(P.forever)} <small>vĩnh viễn</small></div>` : ""}
+        ${P.year && alt ? `<p class="palt alts">${alt}</p>` : ""}</div><div class="part">${ART_PRO}</div></div>
+      <ul class="plist two">
+        <li>${ICK}Đầy đủ ${Object.keys(KIND_NAME).length} công cụ</li><li>${ICK}Sử dụng trên ${P.devices} thiết bị</li>
+        <li>${ICK}Không giới hạn số lượt xử lý</li><li>${ICK}Không tải file lên máy chủ</li>
+        <li>${ICK}Xử lý hàng loạt, tiết kiệm thời gian</li><li>${ICK}Cập nhật phiên bản mới</li>
       </ul>
-    </div>
-    <div class="pcard pro">
-      <h3>PRO <span class="tag">Khuyên dùng</span></h3>
-      ${P.year ? `<div class="pprice">${vnd(P.year)} <small>/ năm</small></div>` : ""}
-      ${P.year ? (() => { const alt = [P.half ? `<b>${vnd(P.half)}</b> / 6 tháng` : "", P.forever ? `<b>${vnd(P.forever)}</b> dùng vĩnh viễn` : ""].filter(Boolean); return alt.length ? `<p class="palt">hoặc ${alt.join(" · ")}</p>` : ""; })() : P.forever ? `<div class="pprice">${vnd(P.forever)} <small>vĩnh viễn</small></div>` : ""}
-      <ul class="plist">
-        <li><span><b>Không giới hạn</b> tất cả ${Object.keys(KIND_NAME).length} công cụ</span></li>
-        <li>Tách hóa đơn, đọc XML, PDF sang Word/Excel không giới hạn số lượng</li>
-        <li>Dùng trên ${P.devices} máy (máy tính hoặc điện thoại)</li>
-        <li>File xử lý ngay trên máy bạn, không tải lên mạng</li>
-        <li>Chạy trên trình duyệt, cài được như ứng dụng</li>
-      </ul>
-      ${zl ? `<a class="zalobtn" href="https://zalo.me/${zl}" target="_blank" rel="noopener">💬 Nhắn Zalo ${esc(P.zalo)} để mua</a>` : ""}
-    </div>
+      <button class="pbtn red" type="button" id="btnBuyPro">🚀 ${isPro ? "Gia hạn PRO" : "Đăng ký PRO ngay"}</button>
+    </section>
   </div>
-  <h2>Cách nâng cấp PRO</h2>
-  <ol class="psteps">
-    <li><b>Đăng nhập Google</b>Bấm nút Đăng nhập ở góc trên bên phải của app.</li>
-    <li><b>Gửi email cho người bán</b>Mở ô tài khoản, bấm "Sao chép email để gửi" rồi nhắn qua Zalo${zl ? " " + esc(P.zalo) : ""}, chọn gói ${[P.half ? "6 tháng" : "", P.year ? "1 năm" : "", P.forever ? "vĩnh viễn" : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " hoặc $1")}.</li>
-    <li><b>Chuyển khoản và dùng ngay</b>Chuyển khoản theo hướng dẫn qua Zalo. Khi được kích hoạt, tải lại trang là dùng PRO.</li>
-  </ol>
-  <h2>Câu hỏi thường gặp</h2>
+  <section class="psteps"><h2><span>Cách nâng cấp PRO</span></h2><ol>
+    <li><i>01</i><div><b>Chọn gói sử dụng</b><span>${[P.half ? "6 tháng" : "", P.year ? "1 năm" : "", P.forever ? "vĩnh viễn" : ""].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " hoặc $1")}</span></div></li>
+    <li><i>02</i><div><b>Thanh toán</b><span>Chuyển khoản hoặc quét QR</span></div></li>
+    <li><i>03</i><div><b>Kích hoạt tài khoản</b><span>Mở khóa PRO ngay sau khi xác nhận</span></div></li>
+  </ol></section>
+  <h2 class="faqh">Câu hỏi thường gặp</h2>
   <div class="faq">
-    <details><summary>Một tài khoản PRO dùng được mấy máy?</summary><p>${P.devices} máy (máy tính hoặc điện thoại). Máy không mở app 30 ngày sẽ tự được gỡ khỏi danh sách. Cần đổi máy gấp thì nhắn Zalo để được hỗ trợ.</p></details>
+    <details><summary>Một tài khoản PRO dùng được mấy máy?</summary><p>${P.devices} thiết bị (máy tính hoặc điện thoại). Máy không mở app 30 ngày sẽ tự được gỡ khỏi danh sách.</p></details>
     <details><summary>File của tôi có bị tải lên mạng không?</summary><p>Không. Mọi file được xử lý ngay trên máy bạn. Máy chủ chỉ lưu email và số lượt đã dùng để quản lý bản quyền.</p></details>
-    <details><summary>Hết hạn gói thì sao?</summary><p>Tài khoản trở về bản dùng thử, các công cụ miễn phí vẫn dùng bình thường. Muốn gia hạn thì nhắn Zalo, thời hạn được cộng nối tiếp.</p></details>
+    <details><summary>Hết hạn gói thì sao?</summary><p>Tài khoản trở về bản dùng thử, các công cụ miễn phí vẫn dùng bình thường. Gia hạn thì thời hạn được cộng nối tiếp.</p></details>
     <details><summary>Có cần cài đặt gì không?</summary><p>Không cần. App chạy trên trình duyệt (Chrome, Edge, Safari…). Có thể bấm "Cài app" để mở nhanh như phần mềm trên máy.</p></details>
   </div>
 </div>`;
+  $("btnBuyPro").addEventListener("click", () => openBuy());
 }
 async function loadPricing() {
   renderPricing();
   if (pricingLoaded) return; pricingLoaded = true;
   const r = await cloud.info();
-  if (r) { if (r.year !== undefined) PRICING.year = r.year; if (r.half !== undefined) PRICING.half = r.half; if (r.forever !== undefined) PRICING.forever = r.forever; if (r.zalo) PRICING.zalo = r.zalo; if (r.devices) PRICING.devices = r.devices; if (r.free) PRICING.free = r.free; if (window.__curView === "banggia") renderPricing(); }
+  if (r) {
+    for (const k of ["year", "half", "forever"]) if (r[k] !== undefined) PRICING[k] = r[k];
+    if (r.zalo) PRICING.zalo = r.zalo; if (r.devices) PRICING.devices = r.devices; if (r.free) PRICING.free = r.free; PRICING.bank = r.bank || null;
+    if (window.__curView === "banggia") renderPricing();
+  }
 }
+
+/* ---------- cửa sổ đăng ký PRO ---------- */
+const buy = { plan: "1n", order: null, timer: 0 };
+function buyPlans() {
+  const P = PRICING, out = [];
+  if (P.half) out.push({ id: "6t", name: "6 tháng", price: P.half, note: "" });
+  if (P.year) out.push({ id: "1n", name: "1 năm", price: P.year, note: P.half ? `Tiết kiệm ${Math.round((1 - P.year / (P.half * 2)) * 100)}%` : "" });
+  if (P.forever) out.push({ id: "vv", name: "Vĩnh viễn", price: P.forever, note: "Trả 1 lần" });
+  return out;
+}
+function openBuy() {
+  if (!pricingLoaded) loadPricing();
+  if (!buyPlans().some((p) => p.id === buy.plan)) buy.plan = buyPlans()[0]?.id;
+  $("buyModal").hidden = false; document.body.classList.add("modal-open");
+  buy.order && buy.order.plan === buy.plan && buy.waiting ? buyStep3() : buyStep1();
+}
+function closeBuy() { $("buyModal").hidden = true; document.body.classList.remove("modal-open"); clearInterval(buy.timer); buy.timer = 0; }
+const zaloUrl = () => "https://zalo.me/" + String(PRICING.zalo || "").replace(/\D/g, "");
+function buySteps(n) { return `<ol class="bsteps">${["Chọn gói", "Thanh toán", "Kích hoạt"].map((t, i) => `<li class="${i + 1 < n ? "done" : i + 1 === n ? "on" : ""}"><i>${i + 1 < n ? "✓" : i + 1}</i>${t}</li>`).join("")}</ol>`; }
+function buyStep1() {
+  const d = cloud.acct.data, logged = cloud.CLOUD && cloud.loggedIn();
+  $("buyBody").innerHTML = `${buySteps(1)}
+    <h3 class="bh">Chọn gói PRO</h3>
+    <div class="bplans" role="radiogroup">${buyPlans().map((p) => `<label class="bplan${p.id === buy.plan ? " on" : ""}"><input type="radio" name="bplan" value="${p.id}"${p.id === buy.plan ? " checked" : ""}>
+      <span class="bn">${p.name}</span><span class="bp">${vnd(p.price)}</span>${p.note ? `<span class="bt">${p.note}</span>` : ""}</label>`).join("")}</div>
+    <div class="bacct">${logged ? `<span class="bav">${esc((d.name || d.email || "?").trim().charAt(0).toUpperCase())}</span><div><b>${esc(d.name || "Tài khoản Google")}</b><small>${esc(d.email)}</small></div><span class="bok">PRO sẽ kích hoạt cho tài khoản này</span>`
+      : `<div><b>Đăng nhập Google để tiếp tục</b><small>PRO được gắn với tài khoản Google bạn dùng trong app.</small></div><div id="buyGsi" class="bgsi"></div>`}</div>
+    <p class="bmsg" id="buyMsg"></p>
+    <div class="bact"><button class="pbtn red" type="button" id="buyNext"${logged || !cloud.CLOUD ? "" : " disabled"}>Tiếp tục thanh toán →</button></div>`;
+  $("buyBody").querySelectorAll('input[name="bplan"]').forEach((r) => r.addEventListener("change", () => { buy.plan = r.value; buyStep1(); }));
+  if (!logged && cloud.CLOUD) cloud.renderLoginButton($("buyGsi"), lic.mid, () => { renderLic(); buyStep1(); }, (m) => { $("buyMsg").textContent = m; });
+  $("buyNext").addEventListener("click", async () => {
+    const b = $("buyNext"); b.disabled = true; b.textContent = "Đang tạo đơn…";
+    try {
+      if (cloud.CLOUD) { buy.order = await cloud.order(buy.plan); buy.waiting = /báo/.test(buy.order.status || ""); }
+      else { const p = buyPlans().find((x) => x.id === buy.plan); buy.order = { plan: buy.plan, name: "PRO " + p.name.toLowerCase(), amount: p.price, code: "", content: "" }; }
+      buyStep2();
+    } catch (e) { $("buyMsg").textContent = e.message || String(e); b.disabled = false; b.textContent = "Tiếp tục thanh toán →"; }
+  });
+}
+function buyStep2() {
+  const o = buy.order, B = PRICING.bank;
+  const qr = B ? `https://img.vietqr.io/image/${encodeURIComponent(B.id)}-${encodeURIComponent(B.account)}-compact2.png?amount=${o.amount}&addInfo=${encodeURIComponent(o.content)}&accountName=${encodeURIComponent(B.owner || "")}` : "";
+  const row = (k, v, copy, strong) => `<div class="brow"><span>${k}</span><b class="${strong ? "hl" : ""}">${esc(v)}</b>${copy ? `<button type="button" class="bcopy" data-c="${esc(v)}">Sao chép</button>` : ""}</div>`;
+  $("buyBody").innerHTML = `${buySteps(2)}
+    <h3 class="bh">Thanh toán ${esc(o.name)} · ${vnd(o.amount)}</h3>
+    ${B ? `<div class="bpay"><div class="bqr"><img src="${qr}" alt="Mã QR chuyển khoản" width="220" height="220"><small>Mở app ngân hàng, quét mã để điền sẵn số tiền và nội dung</small></div>
+      <div class="binfo">${row("Ngân hàng", B.id)}${row("Số tài khoản", B.account, true)}${row("Chủ tài khoản", B.owner || "")}${row("Số tiền", vnd(o.amount), false, true)}${row("Nội dung", o.content, true, true)}
+      <p class="bnote">Ghi đúng <b>nội dung chuyển khoản</b> để được kích hoạt tự động cho đúng tài khoản.</p></div></div>`
+      : `<div class="bnob"><p>Nhắn Zalo để nhận thông tin chuyển khoản${o.code ? `, kèm mã đơn <b>${esc(o.code)}</b>` : ""}.</p></div>`}
+    <p class="bmsg" id="buyMsg"></p>
+    <div class="bact"><button class="pbtn ghost" type="button" id="buyBack">← Đổi gói</button>
+      <a class="pbtn zalo" href="${zaloUrl()}" target="_blank" rel="noopener">💬 Nhắn Zalo hỗ trợ</a>
+      ${cloud.CLOUD && o.code ? `<button class="pbtn red" type="button" id="buyPaid">Tôi đã chuyển khoản</button>` : ""}</div>`;
+  $("buyBody").querySelectorAll(".bcopy").forEach((b) => b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(b.dataset.c); b.textContent = "Đã chép"; setTimeout(() => (b.textContent = "Sao chép"), 1500); } catch {} }));
+  $("buyBack").addEventListener("click", buyStep1);
+  if ($("buyPaid")) $("buyPaid").addEventListener("click", async () => {
+    const b = $("buyPaid"); b.disabled = true; b.textContent = "Đang gửi…";
+    try { await cloud.paid(o.code); buy.waiting = true; buyStep3(); }
+    catch (e) { $("buyMsg").textContent = e.message || String(e); b.disabled = false; b.textContent = "Tôi đã chuyển khoản"; }
+  });
+}
+function buyStep3() {
+  const done = () => {
+    const d = cloud.acct.data;
+    $("buyBody").innerHTML = `${buySteps(4)}<div class="bdone"><div class="bbig">🎉</div><h3 class="bh">Đã kích hoạt PRO</h3>
+      <p>Tài khoản <b>${esc(d.email)}</b> dùng PRO ${d.exp ? "đến " + fmtDate(d.exp) : "vĩnh viễn"}. Cảm ơn bạn đã ủng hộ!</p>
+      <div class="bact c"><a class="pbtn red" href="./" id="buyGo">Bắt đầu sử dụng</a></div></div>`;
+    $("buyGo").addEventListener("click", closeBuy);
+    buy.waiting = false; buy.order = null; clearInterval(buy.timer); buy.timer = 0; renderLic(); if (window.__curView === "banggia") renderPricing();
+  };
+  const was = cloud.acct.data && cloud.acct.data.exp, wasPro = cloud.isPro();
+  $("buyBody").innerHTML = `${buySteps(3)}<div class="bdone"><div class="bspin" aria-hidden="true"></div><h3 class="bh">Đang chờ xác nhận thanh toán</h3>
+    <p>Đã ghi nhận đơn <b>${esc(buy.order.code)}</b>. Người bán sẽ kiểm tra và kích hoạt PRO, thường trong vài phút (giờ hành chính).<br>Cửa sổ này tự cập nhật, bạn cũng có thể đóng lại, PRO vẫn được kích hoạt cho tài khoản.</p>
+    <div class="bact c"><a class="pbtn zalo" href="${zaloUrl()}" target="_blank" rel="noopener">💬 Nhắn Zalo nếu cần hỗ trợ</a><button class="pbtn ghost" type="button" id="buyClose2">Đóng</button></div></div>`;
+  $("buyClose2").addEventListener("click", closeBuy);
+  clearInterval(buy.timer);
+  buy.timer = setInterval(async () => {
+    if ($("buyModal").hidden) return;
+    try { await cloud.refresh(lic.mid, 0); } catch {}
+    const d = cloud.acct.data;
+    if (cloud.isPro() && (!wasPro || (d && d.exp !== was))) done();
+  }, 12000);
+}
+$("buyModal").addEventListener("click", (e) => { if (e.target.id === "buyModal" || e.target.closest("#buyX")) closeBuy(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("buyModal").hidden) closeBuy(); });
 $("lnkPrice").addEventListener("click", () => toggleLic(false));
 $("toolJump").innerHTML = `<option value="">Chuyển công cụ…</option>` + GROUPS.map((g) => `<optgroup label="${g.name}">` + g.tools.map((k) => `<option value="${k}">${VIEWS[k].name}</option>`).join("") + "</optgroup>").join("");
 $("toolJump").addEventListener("change", (e) => { const k = e.target.value; e.target.value = ""; if (k) location.hash = VIEWS[k].hash; });
@@ -1468,7 +1625,8 @@ function showView(v) {
   const prev = window.__curView;
   window.__curView = v; try { renderLic(); } catch {}
   for (const [k, x] of Object.entries(VIEWS)) $(x.el).hidden = k !== v;
-  $("crumb").hidden = v === "home";
+  $("crumb").hidden = v === "home" || v === "banggia";
+  document.querySelector(".pagehead").classList.toggle("center", v === "banggia");
   $("toolJump").hidden = v === "banggia";   // trang Bảng giá không phải công cụ
   $("appTitle").innerHTML = VIEWS[v].title; $("appSub").textContent = VIEWS[v].sub;
   document.title = v === "home" ? "PDF Vạn Năng – Bộ công cụ PDF cho văn phòng" : `${VIEWS[v].name} – PDF Vạn Năng`;
