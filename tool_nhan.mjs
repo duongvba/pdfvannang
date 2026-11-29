@@ -2,6 +2,7 @@
    Tách PDF theo nhãn tự chọn: phiếu lương, giấy báo, chứng chỉ…
    Trang có nhãn (VD "Họ và tên:") bắt đầu một file mới, đặt tên theo giá trị sau nhãn.
    ===================================================================== */
+import { createPicker } from "./fieldpick.mjs";
 const SUGGEST = ["Họ và tên", "Họ tên", "Mã nhân viên", "Mã NV", "Bộ phận", "Số hợp đồng", "Tên khách hàng", "Kính gửi"];
 
 const HTML = `
@@ -13,7 +14,9 @@ const HTML = `
     <input type="file" id="nhInput" accept="application/pdf,.pdf" multiple hidden>
   </div>
   <div class="namebox">
-    <div class="namehead"><strong>Nhãn dùng để tách và đặt tên</strong><small>Gõ đúng chữ in trên giấy, ngay trước thông tin cần lấy. Không cần gõ dấu hai chấm.</small></div>
+    <div id="nhPick"><p class="note" style="margin:0">Chọn file xong, trang đầu sẽ hiện ở đây để bạn <b>bấm vào thông tin muốn đặt tên file</b> (VD: mã nhân viên, họ tên).</p></div>
+    <details class="advlbl"><summary>Gõ nhãn bằng tay (nâng cao)</summary>
+    <div class="namehead" style="margin-top:8px"><strong>Nhãn dùng để tách và đặt tên</strong><small>Gõ đúng chữ in trên giấy, ngay trước thông tin cần lấy. Không cần gõ dấu hai chấm.</small></div>
     <div class="lblgrid">
       <label for="nhLabel1">Nhãn chính (bắt buộc)</label><input type="text" id="nhLabel1" value="Họ và tên" spellcheck="false">
       <label for="nhLabel2">Nhãn phụ (không bắt buộc)</label><input type="text" id="nhLabel2" placeholder="VD: Mã nhân viên" spellcheck="false">
@@ -23,6 +26,7 @@ const HTML = `
       <label for="nhTpl">Mẫu tên file</label><input type="text" id="nhTpl" value="{nhan1}" spellcheck="false">
     </div>
     <p class="note">Mã dùng được: <code>{nhan1}</code> nhãn chính, <code>{nhan2}</code> nhãn phụ, <code>{stt}</code> số thứ tự (001, 002…), <code>{nhan1_2}</code> ô thứ 2 cùng dòng với nhãn chính (VD: họ tên nằm cạnh mã nhân viên). VD: <code>{stt}_{nhan1}_{nhan2}</code> hoặc <code>PhieuLuong_T11_{nhan1}</code>.</p>
+    </details>
     <div class="preview"><span class="plabel">Tên file sẽ là</span><span class="pfile" id="nhPreview"></span><span class="psrc">ví dụ minh họa</span></div>
     <div class="optrow">
       <label><input type="checkbox" id="nhEach"> Mỗi trang là 1 file (không gộp trang tiếp theo)</label>
@@ -71,6 +75,22 @@ export function labelCells(text, label, fold) {
 }
 
 
+/* đọc chữ trang 1 để xem trước tên file bằng dữ liệu thật */
+export async function firstPageText(D, bytes) {
+  try {
+    const task = D.pdfjsLib.getDocument({ data: bytes.slice() }), pdf = await task.promise, page = await pdf.getPage(1);
+    const txt = await D.pageLines(page); page.cleanup(); await task.destroy(); return D.isImagePage(txt) ? "" : txt;
+  } catch { return ""; }
+}
+/* giá trị xem trước: lấy từ trang 1 nếu tìm thấy nhãn, không thì dùng ví dụ */
+export function previewValues(txt, l1, l2, fold) {
+  const c1 = txt && l1 ? labelCells(txt, l1, fold) : [], c2 = txt && l2 ? labelCells(txt, l2, fold) : [];
+  const real = c1.length > 0;
+  const v = real ? { nhan1: c1[0], nhan2: c2[0] || "" } : { nhan1: "NGUYỄN VĂN AN", nhan2: l2 ? "NV001" : "" };
+  for (let j = 1; j < 5; j++) { v["nhan1_" + (j + 1)] = real ? c1[j] || "" : j === 1 ? "Lý Xuân Thắng" : ""; v["nhan2_" + (j + 1)] = c2[j] || ""; }
+  return { v, real };
+}
+
 export function initNhan(D) {
   const { $, esc, fold } = D;
   $("viewNhan").innerHTML = HTML;
@@ -102,11 +122,19 @@ export function initNhan(D) {
     return s;
   }
   function preview() {
-    $("nhPreview").textContent = (nameFrom($("nhTpl").value || "{nhan1}", { nhan1: "NGUYỄN VĂN AN", nhan2: "NV001", stt: "001", nhan1_2: "Lý Xuân Thắng", nhan2_2: "Ô 2" }) || "KHONG_RO_TEN") + ".pdf";
+    const { v, real } = previewValues(st.page1, $("nhLabel1").value.trim(), $("nhLabel2").value.trim(), fold);
+    $("nhPreview").textContent = (nameFrom($("nhTpl").value || "{nhan1}", Object.assign(v, { stt: "001" })) || "KHONG_RO_TEN") + ".pdf" + (real ? "" : st.page1 ? "  (chưa thấy nhãn ở trang 1, đang hiện ví dụ)" : "  (ví dụ)");
     $("nhH1").textContent = $("nhLabel1").value.trim() || "Nhãn chính";
     $("nhH2").textContent = $("nhLabel2").value.trim() || "Nhãn phụ";
   }
   preview();
+  const picker = createPicker(D, $("nhPick"), {
+    onApply: (r) => {
+      $("nhLabel1").value = r.label1; $("nhLabel2").value = r.label2; $("nhTpl").value = r.tpl;
+      for (const id of ["nhLabel1", "nhLabel2", "nhTpl"]) { try { localStorage.setItem(LS(id), $(id).value); } catch {} }
+      preview();
+    },
+  });
 
   async function pick(list) {
     const fs = [...(list || [])].filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
@@ -115,6 +143,8 @@ export function initNhan(D) {
     st.files = [];
     for (const f of fs) st.files.push({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
     st.zip = null; st.results = []; render();
+    st.page1 = await firstPageText(D, st.files[0].bytes); preview();
+    picker.load(st.files[0].bytes);
     const mb = fs.reduce((a, f) => a + f.size, 0) / 1048576;
     $("nhFileName").innerHTML = (fs.length === 1 ? esc(fs[0].name) : `${fs.length} file PDF`) + ` <span class="sz">· ${mb.toFixed(1).replace(".", ",")} MB</span>`;
     status("Đã chọn file. Kiểm tra nhãn rồi bấm \"Thử 10 file đầu\".");

@@ -5,7 +5,8 @@
    - Gỡ: thử nhiều mật khẩu, hoặc lấy từ file Excel đã xuất; gỡ cả hạn chế in/sao chép.
    ===================================================================== */
 import { encryptPdf, decryptPdf, isEncrypted, hasSignature, randomPassword } from "./pdfcrypt.mjs";
-import { labelCells } from "./tool_nhan.mjs";
+import { labelCells, firstPageText, previewValues } from "./tool_nhan.mjs";
+import { createPicker } from "./fieldpick.mjs";
 import { readXlsx } from "./tool_tron.mjs";
 
 const HTML = `
@@ -26,8 +27,11 @@ const HTML = `
     <div id="mkSplitBox" hidden style="display:grid;gap:10px;padding-left:24px">
       <div class="lblgrid"><label for="mkHow">Cách tách</label>
         <select id="mkHow"><option value="label">Theo nhãn (VD: mỗi phiếu lương 1 file)</option><option value="each">Mỗi trang 1 file</option><option value="n">Cứ N trang 1 file</option></select></div>
-      <div class="lblgrid" data-h="label"><label for="mkL1">Nhãn chính</label><input type="text" id="mkL1" value="Họ và tên" spellcheck="false"></div>
-      <div class="lblgrid" data-h="label"><label for="mkL2">Nhãn phụ</label><input type="text" id="mkL2" placeholder="VD: Mã nhân viên (không bắt buộc)" spellcheck="false"></div>
+      <div data-h="label" id="mkPick"><p class="note" style="margin:0">Chọn file xong, trang đầu sẽ hiện ở đây để bạn <b>bấm vào thông tin muốn đặt tên file</b>.</p></div>
+      <details data-h="label" class="advlbl"><summary>Gõ nhãn bằng tay (nâng cao)</summary><div style="display:grid;gap:10px;margin-top:8px">
+      <div class="lblgrid"><label for="mkL1">Nhãn chính</label><input type="text" id="mkL1" value="Họ và tên" spellcheck="false"></div>
+      <div class="lblgrid"><label for="mkL2">Nhãn phụ</label><input type="text" id="mkL2" placeholder="VD: Mã nhân viên (không bắt buộc)" spellcheck="false"></div>
+      </div></details>
       <div class="lblgrid" data-h="n" hidden><label for="mkN">Số trang mỗi file</label><input type="number" id="mkN" value="2" min="1"></div>
     </div>
     <div class="lblgrid"><label for="mkTpl">Mẫu tên file</label><input type="text" id="mkTpl" value="{tengoc}" spellcheck="false"></div>
@@ -77,8 +81,9 @@ const CSS = `
 #viewMatKhau textarea { width: 100%; font: 14px var(--font-mono); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); resize: vertical; }
 #viewMatKhau textarea:focus-visible { outline: 2px solid var(--stamp); outline-offset: 1px; }
 .xlrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .xlrow .note { margin: 0; }
-.optline { display: block; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line, #d8dde6); border-radius: 10px; background: var(--card, #fff); cursor: pointer; }
-.optline:has(input:checked) { border-color: var(--accent, #c0392b); } .optline input { margin-right: 6px; vertical-align: -2px; }
+.optline { display: block; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); color: var(--ink); cursor: pointer; }
+.optline:has(input:checked) { border-color: var(--stamp); background: color-mix(in srgb, var(--stamp) 8%, var(--sheet)); }
+.optline input { accent-color: var(--stamp); } .optline input { margin-right: 6px; vertical-align: -2px; }
 #viewMatKhau > section { min-width: 0; } #viewMatKhau select, #viewMatKhau input, #viewMatKhau textarea { min-width: 0; max-width: 100%; }
 #viewMatKhau .tablewrap { max-width: 100%; overflow-x: auto; } #viewMatKhau table { min-width: 560px; }
 details.perm > summary { cursor: pointer; font: 600 14px var(--font-body); }
@@ -143,7 +148,10 @@ export function initMatKhau(D) {
   }
   function preview() {
     const ten = st.files[0] ? st.files[0].name.replace(/\.pdf$/i, "") : "HopDong";
-    $("mkPreview").textContent = nameFrom($("mkTpl").value || "{tengoc}", { tengoc: ten, stt: "001", nhan1: "NGUYỄN VĂN AN", nhan1_2: "Lý Xuân Thắng", nhan2: "NV001", trang: "1-2" }) + ".pdf";
+    const lbl = $("mkSplit").checked && $("mkHow").value === "label", tpl = $("mkTpl").value || "{tengoc}";
+    const { v, real } = previewValues(lbl ? st.page1 : "", $("mkL1").value.trim(), $("mkL2").value.trim(), fold);
+    const note = lbl && /\{nhan/i.test(tpl) ? (real ? "" : st.page1 ? "  (chưa thấy nhãn ở trang 1, đang hiện ví dụ)" : "  (ví dụ)") : "";
+    $("mkPreview").textContent = nameFrom(tpl, Object.assign(v, { tengoc: ten, stt: "001", trang: "1-2" })) + ".pdf" + note;
   }
 
   /* ---------- chọn file ---------- */
@@ -174,6 +182,8 @@ export function initMatKhau(D) {
     if (!pdfs.length) { status(xl && st.xlsxMap ? (st.files.length ? `Đã nạp danh sách mật khẩu. ${matchInfo()}` : "Đã nạp danh sách mật khẩu. Giờ chọn các file PDF cần gỡ.") : "Hãy chọn file PDF.", !(xl && st.xlsxMap)); return; }
     pdfs.sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
     st.files = []; for (const f of pdfs) st.files.push({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
+    st.page1 = isEncrypted(st.files[0].bytes) ? "" : await firstPageText(D, st.files[0].bytes);
+    if (st.page1) picker.load(st.files[0].bytes);
     const enc = st.files.filter((f) => isEncrypted(f.bytes)).length, sig = st.files.filter((f) => hasSignature(f.bytes)).length;
     $("mkFileName").innerHTML = (pdfs.length === 1 ? esc(pdfs[0].name) : `${pdfs.length} file PDF`) + (st.xlsxMap ? ` + danh sách ${st.xlsxMap.size} mật khẩu` : "") + ` <span class="sz">· ${D.fmtMB(pdfs.reduce((a, f) => a + f.size, 0))}</span>`;
     if (mode() === "lock" && enc === st.files.length) { document.querySelector('input[name="mkMode"][value="unlock"]').checked = true; }
@@ -333,5 +343,9 @@ export function initMatKhau(D) {
     if (b.dataset.v !== undefined) { const r = st.unlockRows[+b.dataset.v]; D.openViewer(r.bytes, r.name, () => D.offerSave(r.name, new Blob([r.bytes], { type: "application/pdf" }))); }
   });
   $("mkSave").addEventListener("click", () => st.out && D.offerSave(st.outName, st.out));
+  const picker = createPicker(D, $("mkPick"), {
+    tengoc: true, fileName: () => (st.files[0] ? st.files[0].name.replace(/\.pdf$/i, "") : ""),
+    onApply: (r) => { $("mkL1").value = r.label1; $("mkL2").value = r.label2; $("mkTpl").value = r.tpl; preview(); reset(); },
+  });
   syncUi();
 }
