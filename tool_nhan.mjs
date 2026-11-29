@@ -22,7 +22,7 @@ const HTML = `
     <div class="lblgrid">
       <label for="nhTpl">Mẫu tên file</label><input type="text" id="nhTpl" value="{nhan1}" spellcheck="false">
     </div>
-    <p class="note">Mã dùng được: <code>{nhan1}</code> nhãn chính, <code>{nhan2}</code> nhãn phụ, <code>{stt}</code> số thứ tự (001, 002…). VD: <code>{stt}_{nhan1}_{nhan2}</code> hoặc <code>PhieuLuong_T11_{nhan1}</code>.</p>
+    <p class="note">Mã dùng được: <code>{nhan1}</code> nhãn chính, <code>{nhan2}</code> nhãn phụ, <code>{stt}</code> số thứ tự (001, 002…), <code>{nhan1_2}</code> ô thứ 2 cùng dòng với nhãn chính (VD: họ tên nằm cạnh mã nhân viên). VD: <code>{stt}_{nhan1}_{nhan2}</code> hoặc <code>PhieuLuong_T11_{nhan1}</code>.</p>
     <div class="preview"><span class="plabel">Tên file sẽ là</span><span class="pfile" id="nhPreview"></span><span class="psrc">ví dụ minh họa</span></div>
     <div class="optrow">
       <label><input type="checkbox" id="nhEach"> Mỗi trang là 1 file (không gộp trang tiếp theo)</label>
@@ -50,8 +50,10 @@ function labelRe(label, fold) {
   const f = fold(label.trim()).replace(/[:：]+$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*");
   return new RegExp("(?:^|[^a-z0-9])" + f + "[ \\t]*[:;.]?[ \\t]*([^\\r\\n]*)(?:\\r?\\n[ \\t]*([^\\r\\n]*))?", "g");
 }
-export function labelValue(text, label, fold) {
-  if (!label.trim()) return "";
+export function labelValue(text, label, fold) { return labelCells(text, label, fold)[0] || ""; }
+/* Các ô nằm sau nhãn trên cùng dòng: [ô ngay sau nhãn, ô thứ 2, ô thứ 3…] */
+export function labelCells(text, label, fold) {
+  if (!label.trim()) return [];
   const t = text.normalize("NFC"), ft = fold(t);
   const re = labelRe(label, fold);
   let m;
@@ -59,13 +61,13 @@ export function labelValue(text, label, fold) {
     for (const gi of [1, 2]) {
       if (m[gi] === undefined) continue;
       const start = ft.indexOf(m[gi], m.index + (gi === 2 ? m[0].length - m[gi].length : 0));
-      let v = t.slice(start, start + m[gi].length);
-      const p = v.indexOf("   "); if (p >= 0) v = v.slice(0, p);
-      v = v.trim().replace(/^[:;.\-|_ ]+|[:;.\-|_ ]+$/g, "");
-      if (v.length >= 2 && !/^\(.*\)$/.test(v)) return v;
+      const clean = (x) => x.trim().replace(/^[:;.\-|_ ]+|[:;.\-|_ ]+$/g, "");
+      const cells = t.slice(start, start + m[gi].length).split(/ {3,}/).map(clean).filter(Boolean);
+      const v = cells[0] || "";
+      if (v.length >= 2 && !/^\(.*\)$/.test(v)) return gi === 1 ? cells : [v];
     }
   }
-  return "";
+  return [];
 }
 
 
@@ -94,13 +96,13 @@ export function initNhan(D) {
     ["nhLabel1", "nhLabel2", "nhTpl", "nhEach"].forEach((id) => ($(id).disabled = on));
   };
   function nameFrom(tpl, v) {
-    let s = tpl.replace(/\{(nhan1|nhan2|stt)\}/gi, (_, k) => v[k.toLowerCase()] || "");
+    let s = tpl.replace(/\{(nhan[12](?:_[2-5])?|stt)\}/gi, (_, k) => v[k.toLowerCase()] || "");
     s = s.replace(/[\\/:*?"<>|\r\n\t]/g, " ").replace(/\s+/g, " ").trim().replace(/^[_\-. ]+|[_\-. ]+$/g, "").replace(/[_\- ]{2,}/g, (m) => m.trim()[0] || " ");
     if (s.length > 150) s = s.slice(0, 150).trim();
     return s;
   }
   function preview() {
-    $("nhPreview").textContent = (nameFrom($("nhTpl").value || "{nhan1}", { nhan1: "NGUYỄN VĂN AN", nhan2: "NV001", stt: "001" }) || "KHONG_RO_TEN") + ".pdf";
+    $("nhPreview").textContent = (nameFrom($("nhTpl").value || "{nhan1}", { nhan1: "NGUYỄN VĂN AN", nhan2: "NV001", stt: "001", nhan1_2: "Lý Xuân Thắng", nhan2_2: "Ô 2" }) || "KHONG_RO_TEN") + ".pdf";
     $("nhH1").textContent = $("nhLabel1").value.trim() || "Nhãn chính";
     $("nhH2").textContent = $("nhLabel2").value.trim() || "Nhãn phụ";
   }
@@ -126,7 +128,7 @@ export function initNhan(D) {
   ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", (e) => pick(e.dataTransfer.files));
 
-  const getValue = (text, label) => labelValue(text, label, fold);
+  const getCells = (text, label) => labelCells(text, label, fold);
 
   function render() {
     $("nhBody").innerHTML = st.results.map((r, i) => `<tr class="${r.ok ? "" : "check"}">
@@ -171,15 +173,15 @@ export function initNhan(D) {
             txt = await D.ocrPage(ws[0], page, true); ocr = true;
           }
           page.cleanup();
-          const v1 = getValue(txt, l1), v2 = l2 ? getValue(txt, l2) : "";
+          const c1 = getCells(txt, l1), c2 = l2 ? getCells(txt, l2) : [], v1 = c1[0] || "", v2 = c2[0] || "";
           const last = groups[groups.length - 1];
           const sameAsLast = last && last.fi === fi && v1 && last.v1 === v1;
           if (!last || last.fi !== fi || each || (v1 && !sameAsLast)) {
             if (limit && groups.length >= limit) { await task.destroy(); break outer; }
-            groups.push({ fi, pages: [n - 1], v1, v2, ocr });
+            groups.push({ fi, pages: [n - 1], v1, v2, c1, c2, ocr });
           } else {
             last.pages.push(n - 1);
-            if (!last.v2 && v2) last.v2 = v2;
+            if (!last.v2 && v2) { last.v2 = v2; last.c2 = c2; }
             if (ocr) last.ocr = true;
           }
           $("nhBar").style.width = Math.round(50 * (fi + n / pdf.numPages) / st.files.length) + "%";
@@ -201,7 +203,7 @@ export function initNhan(D) {
         const doc = await PDFLib.PDFDocument.create();
         (await doc.copyPages(srcs.get(g.fi), g.pages)).forEach((p) => doc.addPage(p));
         const bytes = await doc.save();
-        let name = nameFrom(tpl, { nhan1: g.v1, nhan2: g.v2, stt: String(i + 1).padStart(3, "0") }) || `KHONG_RO_TEN_${String(i + 1).padStart(3, "0")}`;
+        let name = nameFrom(tpl, Object.assign({ nhan1: g.v1, nhan2: g.v2, stt: String(i + 1).padStart(3, "0") }, ...[1, 2].flatMap((k) => (g["c" + k] || []).slice(1, 5).map((x, j) => ({ ["nhan" + k + "_" + (j + 2)]: x }))))) || `KHONG_RO_TEN_${String(i + 1).padStart(3, "0")}`;
         const k = name.toLowerCase(), c = (used.get(k) || 0) + 1; used.set(k, c);
         if (c > 1) name += ` (${c})`;
         const ok = !!g.v1 && !g.ocr;

@@ -5,7 +5,7 @@
    - Gỡ: thử nhiều mật khẩu, hoặc lấy từ file Excel đã xuất; gỡ cả hạn chế in/sao chép.
    ===================================================================== */
 import { encryptPdf, decryptPdf, isEncrypted, hasSignature, randomPassword } from "./pdfcrypt.mjs";
-import { labelValue } from "./tool_nhan.mjs";
+import { labelCells } from "./tool_nhan.mjs";
 import { readXlsx } from "./tool_tron.mjs";
 
 const HTML = `
@@ -111,8 +111,8 @@ export function initMatKhau(D) {
     document.querySelectorAll("#mkSplitBox [data-h]").forEach((e) => (e.hidden = e.dataset.h !== how));
     document.querySelectorAll("#mkLock [data-k]").forEach((e) => (e.hidden = e.dataset.k !== pwKind()));
     $("mkOwnRow").hidden = $("mkPrint").checked && $("mkCopy").checked && $("mkEdit").checked;
-    const codes = ["{tengoc}", "{stt}"].concat(split && how === "label" ? ["{nhan1}", "{nhan2}"] : split ? ["{trang}"] : []);
-    $("mkTplHint").innerHTML = "Mã dùng được: " + codes.map((c) => `<code>${c}</code>`).join(" ") + (split && how === "label" ? " – nhãn chính, nhãn phụ" : "");
+    const codes = ["{tengoc}", "{stt}"].concat(split && how === "label" ? ["{nhan1}", "{nhan1_2}", "{nhan2}"] : split ? ["{trang}"] : []);
+    $("mkTplHint").innerHTML = "Mã dùng được: " + codes.map((c) => `<code>${c}</code>`).join(" ") + (split && how === "label" ? " – nhãn chính, ô thứ 2 cạnh nhãn chính (VD họ tên cạnh mã NV), nhãn phụ" : "");
     $("mkColPw").textContent = m === "lock" ? "Mật khẩu" : "Mật khẩu đúng";
     $("mkSample").textContent = randomPassword(Math.min(16, Math.max(4, +$("mkLen").value || 8)), $("mkChars").value);
     preview(); reset();
@@ -137,13 +137,13 @@ export function initMatKhau(D) {
   $("mkEye").addEventListener("click", () => { const i = $("mkPw"); i.type = i.type === "password" ? "text" : "password"; });
 
   function nameFrom(tpl, v) {
-    let s = tpl.replace(/\{(tengoc|stt|nhan1|nhan2|trang)\}/gi, (_, k) => v[k.toLowerCase()] ?? "");
+    let s = tpl.replace(/\{(tengoc|stt|nhan1_2|nhan1|nhan2|trang)\}/gi, (_, k) => v[k.toLowerCase()] ?? "");
     s = s.replace(/[\\/:*?"<>|\r\n\t]/g, " ").replace(/\s+/g, " ").trim().replace(/^[_\-. ]+|[_\-. ]+$/g, "");
     return (s || "file_" + (v.stt || "1")).slice(0, 150);
   }
   function preview() {
     const ten = st.files[0] ? st.files[0].name.replace(/\.pdf$/i, "") : "HopDong";
-    $("mkPreview").textContent = nameFrom($("mkTpl").value || "{tengoc}", { tengoc: ten, stt: "001", nhan1: "NGUYỄN VĂN AN", nhan2: "NV001", trang: "1-2" }) + ".pdf";
+    $("mkPreview").textContent = nameFrom($("mkTpl").value || "{tengoc}", { tengoc: ten, stt: "001", nhan1: "NGUYỄN VĂN AN", nhan1_2: "Lý Xuân Thắng", nhan2: "NV001", trang: "1-2" }) + ".pdf";
   }
 
   /* ---------- chọn file ---------- */
@@ -213,8 +213,8 @@ export function initMatKhau(D) {
         const page = await pdf.getPage(p); let txt = await D.pageLines(page);
         if (D.isImagePage(txt)) txt = await D.ocrPage((await D.getOcrWorkers())[0], page, true);
         page.cleanup();
-        const v1 = l1 ? labelValue(txt, l1, fold) : "", v2 = l2 ? labelValue(txt, l2, fold) : "";
-        if (!cur || (v1 && v1 !== cur.v1)) { cur = { fi, pages: [p - 1], v1, v2 }; groups.push(cur); }
+        const c1 = l1 ? labelCells(txt, l1, fold) : [], v1 = c1[0] || "", v2 = l2 ? labelCells(txt, l2, fold)[0] || "" : "";
+        if (!cur || (v1 && v1 !== cur.v1)) { cur = { fi, pages: [p - 1], v1, v2, v1b: c1[1] || "" }; groups.push(cur); }
         else { cur.pages.push(p - 1); if (!cur.v2 && v2) cur.v2 = v2; }
       }
       await task.destroy();
@@ -257,7 +257,7 @@ export function initMatKhau(D) {
         const userPw = same ? pw : randomPassword(Math.min(16, Math.max(4, +$("mkLen").value || 8)), $("mkChars").value);
         const ownerPw = restricted ? ($("mkOwn").value.trim() || randomPassword(12, "alnum")) : "";
         const out = await encryptPdf(bytes, { userPw, ownerPw, perms }, PDFLib);
-        let name = nameFrom($("mkTpl").value || "{tengoc}", { tengoc: f.name.replace(/\.pdf$/i, ""), stt: String(i + 1).padStart(3, "0"), nhan1: g.v1 || "", nhan2: g.v2 || "", trang: rangeTxt(g.pages) });
+        let name = nameFrom($("mkTpl").value || "{tengoc}", { tengoc: f.name.replace(/\.pdf$/i, ""), stt: String(i + 1).padStart(3, "0"), nhan1: g.v1 || "", nhan1_2: g.v1b || "", nhan2: g.v2 || "", trang: rangeTxt(g.pages) });
         const k = name.toLowerCase(), c = (used.get(k) || 0) + 1; used.set(k, c); if (c > 1) name += ` (${c})`;
         rows.push({ name: name + ".pdf", bytes: out, plain: bytes, pw: userPw, own: ownerPw, src: f.name, pages: g.pages ? rangeTxt(g.pages) : "Tất cả", v1: g.v1 || "", v2: g.v2 || "", warn: $("mkSplit").checked && $("mkHow").value === "label" && !g.v1 ? "Không thấy nhãn" : "" });
         $("mkBar").style.width = Math.round(((i + 1) / groups.length) * 95) + "%";
