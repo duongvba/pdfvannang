@@ -101,6 +101,37 @@ input[type="text"]:focus-visible { outline: 2px solid var(--stamp); outline-offs
 .opt[aria-pressed="true"] .n { background: var(--stamp); border-color: var(--stamp); color: #fff; }
 .opt:disabled { opacity: .5; cursor: not-allowed; }
 .seprow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.fmtbox { display: grid; gap: 8px; } .fmtbox:empty, .fmtbox.none { display: none; }
+.fmtrow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--sheet); border: 1px solid var(--line); font-size: 14px; }
+.fmtrow[hidden] { display: none; } .fmtrow > label, .fmtrow .fl { font-weight: 600; }
+.fmtrow select { min-width: 0; max-width: 100%; }
+.fchk { display: grid; gap: 6px; } .fchk label { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; } .fchk small { color: var(--muted); }
+@media (max-width: 560px) { .fmtrow { grid-template-columns: 1fr; } }
+.ncust { grid-column: 1 / -1; display: grid; gap: 8px; padding: 10px; border-radius: 8px; border: 1px dashed var(--line); }
+.nhint { font-size: 13px; color: var(--muted); }
+.ntok, .nex { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ntok button, .nex button { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 8px; padding: 5px 10px; font: 500 13px var(--font-body); cursor: pointer; }
+.ntok button b { margin-left: 4px; font-family: ui-monospace, Consolas, monospace; color: var(--stamp); }
+.ntok button.s { min-width: 34px; font: 700 14px ui-monospace, Consolas, monospace; } .ntok button.del { font: 600 12.5px var(--font-body); }
+.ntok button:hover, .nex button:hover { border-color: var(--stamp); }
+.nbuild { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 34px; padding: 6px 8px; border-radius: 8px; background: var(--sheet); border: 1px solid var(--line); font-size: 13px; }
+.nbuild .chip { padding: 2px 8px; border-radius: 6px; background: var(--stamp); color: #fff; font: 600 12.5px var(--font-body); }
+.nbuild .chip.s { background: var(--ink); color: var(--sheet); font-family: ui-monospace, Consolas, monospace; }
+.nbuild .res { margin-left: auto; font: 700 14px ui-monospace, Consolas, monospace; color: var(--ink); }
+.nex { font-size: 13px; color: var(--muted); }
+.fin { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .nlast { display: inline-flex; gap: 6px; align-items: center; } .nlast input { width: 64px; }
+.fin2 { display: flex; flex-wrap: wrap; gap: 8px 14px; } .fin2 label { display: inline-flex; gap: 6px; align-items: center; } .fin2 input { width: 120px; }
+.nlast[hidden], .ncust[hidden] { display: none; }
+.fmtadv { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.fmtadv > summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 10px 12px; font-size: 14px; }
+.fmtadv > summary .ft { grid-column: 1; } .fmtadv > summary .fs { grid-column: 1; grid-row: 2; }
+.fmtadv > summary::-webkit-details-marker { display: none; }
+.fmtadv > summary::after { content: "▾"; grid-column: 2; grid-row: 1 / span 2; color: var(--muted); transition: transform .15s; } .fmtadv[open] > summary::after { transform: rotate(180deg); }
+.fmtadv .ft { font-weight: 700; } .fmtadv .fs { color: var(--muted); font-size: 13px; } .fmtadv .fs.on { color: var(--stamp); font-weight: 600; }
+.fmtadv[open] > summary { border-bottom: 1px solid var(--line); }
+.fmtadv > .fmtbox, .fmtadv > .presetsave { margin: 10px 12px; } .presetsave { display: flex; justify-content: flex-end; }
+.fmtadv[hidden] { display: none; }
+.presetrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; } .presetrow select { min-width: 0; max-width: 100%; }
 select { font: 15px var(--font-body); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--sheet); color: var(--ink); }
 select:focus-visible { outline: 2px solid var(--stamp); outline-offset: 1px; }
 .preview { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 10px 12px; border-radius: 6px; background: var(--sheet); border: 1px dashed var(--stamp); }
@@ -463,9 +494,48 @@ body.modal-open { overflow: hidden; }
         <label for="sep">Ngăn cách bằng</label>
         <select id="sep">
           <option value="_">Gạch dưới ( _ )</option>
-          <option value=" - ">Gạch ngang ( - )</option>
+          <option value="-">Gạch ngang liền ( - )</option>
+          <option value=" - ">Gạch ngang có cách ( - )</option>
           <option value=" ">Khoảng trắng</option>
+          <option value=".">Dấu chấm ( . )</option>
         </select>
+      </div>
+      <details class="fmtadv" id="fmtAdv"><summary><span class="ft">⚙ Tùy chỉnh định dạng</span><span class="fs" id="fmtSum">ngày, số hóa đơn, tên đơn vị…</span></summary>
+      <div class="fmtbox" id="fmtbox">
+        <div class="fmtrow" data-for="ngay"><label for="fmtNgay">Ngày hóa đơn</label>
+          <select id="fmtNgay"><option value="dd-mm-yyyy">07-10-2025</option><option value="yyyymmdd">20251007 (năm tháng ngày)</option><option value="yyyy-mm-dd">2025-10-07</option><option value="dd.mm.yyyy">07.10.2025</option><option value="ddmmyyyy">07102025</option><option value="yyyy.mm.dd">2025.10.07</option><option value="custom">✎ Tự thiết lập…</option></select>
+          <div class="ncust" id="ngayCustom" hidden>
+            <div class="nhint">Bấm các ô bên dưới để ghép định dạng ngày theo ý bạn:</div>
+            <div class="ntok" id="ngayTok">
+              <button type="button" data-t="yyyy">Năm 4 số <b>2025</b></button><button type="button" data-t="yy">Năm 2 số <b>25</b></button>
+              <button type="button" data-t="mm">Tháng <b>10</b></button><button type="button" data-t="dd">Ngày <b>07</b></button>
+              <button type="button" data-t="d">Ngày không số 0 <b>7</b></button><button type="button" data-t="m">Tháng không số 0 <b>3</b></button>
+              <button type="button" data-t="-" class="s">-</button><button type="button" data-t="." class="s">.</button><button type="button" data-t="_" class="s">_</button>
+              <button type="button" data-t="T" class="s">T</button><button type="button" data-t="⌫" class="s del" aria-label="Xóa ô cuối">⌫ Xóa</button>
+            </div>
+            <div class="nbuild" id="ngayBuild" aria-live="polite"></div>
+            <div class="nex">Mẫu nhanh: <button type="button" data-p="yy,mm,dd">251007</button><button type="button" data-p="yyyy,mm">202510</button><button type="button" data-p="T,mm,-,yyyy">T10-2025</button><button type="button" data-p="dd,mm,yy">071025</button><button type="button" data-p="yyyy,.,mm">2025.10</button></div>
+          </div></div>
+        <div class="fmtrow" data-for="so"><label for="fmtSo">Số hóa đơn</label>
+          <span class="fin"><select id="fmtSo"><option value="keep">Giữ nguyên (00001048)</option><option value="trim">Bỏ số 0 đầu (1048)</option><option value="last">Chỉ lấy vài số cuối</option></select>
+          <label class="nlast" id="soLastBox" hidden>lấy <input type="number" id="fmtSoN" min="1" max="12" value="4"> số cuối</label></span></div>
+        <div class="fmtrow" data-for="mst"><label for="fmtMst">MST người mua</label>
+          <span class="fin"><select id="fmtMst"><option value="keep">Giữ nguyên</option><option value="last">Chỉ lấy vài số cuối</option></select>
+          <label class="nlast" id="mstLastBox" hidden>lấy <input type="number" id="fmtMstN" min="1" max="14" value="4"> số cuối</label></span></div>
+        <div class="fmtrow" data-for="donvi"><span class="fl">Tên đơn vị</span>
+          <span class="fchk"><label><input type="checkbox" id="fmtShort"> Bỏ loại hình công ty <small>(CÔNG TY TNHH, CỔ PHẦN, CHI NHÁNH…)</small></label>
+          <label><input type="checkbox" id="fmtNoAcc"> Bỏ dấu tiếng Việt</label>
+          <label>Dài tối đa <select id="fmtMax"><option value="0">không giới hạn</option><option value="30">30 ký tự</option><option value="40">40 ký tự</option><option value="60">60 ký tự</option></select></label></span></div>
+        <div class="fmtrow always"><span class="fl">Thêm chữ cố định</span>
+          <span class="fin2"><label>Phía trước <input type="text" id="fmtPre" placeholder="VD: HD" spellcheck="false"></label>
+          <label>Phía sau <input type="text" id="fmtSuf" placeholder="VD: T10" spellcheck="false"></label></span></div>
+      </div>
+      <div class="presetsave"><button class="btn sm" type="button" id="presetSave">💾 Lưu kiểu đặt tên này để dùng lại</button></div>
+      </details>
+      <div class="presetrow" id="presetRow" hidden>
+        <label for="preset">Kiểu đặt tên đã lưu</label>
+        <select id="preset"><option value="">— Chọn kiểu đã lưu —</option></select>
+        <button class="btn sm" type="button" id="presetDel" hidden>Xóa kiểu</button>
       </div>
       <div class="preview">
         <span class="plabel">Tên file sẽ là</span>
@@ -473,12 +543,12 @@ body.modal-open { overflow: hidden; }
         <span class="psrc" id="psrc">ví dụ minh họa</span>
       </div>
       <details class="adv">
-        <summary>Tùy chỉnh nâng cao</summary>
+        <summary>Gõ mẫu tên tay, thêm nhãn cho mẫu hóa đơn khác</summary>
         <div class="row">
           <label for="tpl">Mẫu tên</label>
           <input type="text" id="tpl" value="{so}_{donvi}" spellcheck="false">
         </div>
-        <p class="note">Có thể gõ thêm chữ cố định, ví dụ <code>HD_{so}_{donvi}</code>. Các mã: {so} {donvi} {mst} {ngay} {kyhieu}.</p>
+        <p class="note">Có thể gõ thêm chữ cố định, ví dụ <code>HD_{so}_{donvi}</code>. Các mã: {so} {donvi} {mst} {ngay} {kyhieu}. Cách hiện ngày, số và tên đơn vị theo phần định dạng ở trên.</p>
         <p class="note"><b>Nhãn bổ sung cho mẫu hóa đơn khác</b> (không bắt buộc). Tool đã nhận sẵn nhãn của MISA, VNPT, Viettel, BKAV… Nếu mẫu của bạn ghi khác, gõ đúng chữ in trên hóa đơn, nhiều nhãn cách nhau bằng dấu phẩy.</p>
         <div class="lblgrid">
           <label for="lbDonvi">Tên khách / đơn vị mua</label><input type="text" id="lbDonvi" placeholder="VD: Bên nhận, Đơn vị nhận hàng">
@@ -693,7 +763,44 @@ for (const id of ["optMoney", "optMerge"]) {
   $(id).addEventListener("change", () => { try { localStorage.setItem("tachpdf_" + id, $(id).checked ? "1" : "0"); } catch {} });
 }
 const fmtMoney = (n) => (typeof n === "number" ? n.toLocaleString("vi-VN") : "");
-function makeName(tpl, info) {
+/* ---------- định dạng thông tin trong tên file ---------- */
+const NAMEFMT = { ngay: "dd-mm-yyyy", ngayTok: ["yy", "mm", "dd"], so: "keep", soN: 4, mst: "keep", mstN: 4, short: false, noacc: false, max: 0, pre: "", suf: "" };
+const TOKV = { yyyy: (d, m, y) => y, yy: (d, m, y) => y.slice(2), mm: (d, m) => m, m: (d, m) => String(+m), dd: (d) => d, d: (d) => String(+d) };
+const fmtDateTok = (tok, d, m, y) => tok.map((t) => (TOKV[t] ? TOKV[t](d, m, y) : t)).join("");
+const E_ = "(?=[\\s,.:;-]|$)";
+const LEGAL = [
+  "(CÔNG TY|CTY)\\s+(TRÁCH NHIỆM HỮU HẠN|TNHH)(\\s+(MỘT THÀNH VIÊN|MTV|HAI THÀNH VIÊN TRỞ LÊN|2 THÀNH VIÊN TRỞ LÊN))?",
+  "(CÔNG TY|CTY)\\s+(CỔ PHẦN|CP)", "(CÔNG TY|CTY)\\s+(HỢP DANH|LIÊN DOANH)",
+  "(DOANH NGHIỆP TƯ NHÂN|DNTN|HỘ KINH DOANH|HKD|CỬA HÀNG)", "(CHI NHÁNH|CN)", "(CÔNG TY|CTY)",
+].map((x) => new RegExp("^" + x + E_, "iu"));
+function shortName(v) {
+  let s = String(v).normalize("NFC").trim();
+  for (let guard = 0; guard < 8; guard++) {
+    const re = LEGAL.find((r) => r.test(s)); if (!re) break;
+    const t = s.replace(re, "").replace(/^[\s,.:;-]+/, ""); if (!t) break; s = t;
+  }
+  return s;
+}
+const noAccent = (v) => String(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+function fmtInfo(info) {
+  const o = { ...info };
+  const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(o.ngay || "");
+  if (m && NAMEFMT.ngay === "custom") { const [, d, mo, y] = m; o.ngay = fmtDateTok(NAMEFMT.ngayTok || [], d, mo, y) || o.ngay; }
+  else if (m) { const [, d, mo, y] = m; o.ngay = { "dd-mm-yyyy": `${d}-${mo}-${y}`, yyyymmdd: `${y}${mo}${d}`, "yyyy-mm-dd": `${y}-${mo}-${d}`, "dd.mm.yyyy": `${d}.${mo}.${y}`, ddmmyyyy: `${d}${mo}${y}`, "yyyy.mm.dd": `${y}.${mo}.${d}` }[NAMEFMT.ngay] || o.ngay; }
+  if (o.so && NAMEFMT.so === "trim") o.so = String(o.so).replace(/^0+(?=\d)/, "");
+  if (o.so && NAMEFMT.so === "last") o.so = String(o.so).slice(-Math.max(1, NAMEFMT.soN || 4));
+  if (o.mst && NAMEFMT.mst === "last") o.mst = String(o.mst).replace(/\D/g, "").slice(-Math.max(1, NAMEFMT.mstN || 4));
+  if (o.donvi) {
+    let v = o.donvi;
+    if (NAMEFMT.short) v = shortName(v);
+    if (NAMEFMT.noacc) v = noAccent(v);
+    if (NAMEFMT.max > 0 && v.length > NAMEFMT.max) v = v.slice(0, NAMEFMT.max).replace(/\s+\S*$/, "") || v.slice(0, NAMEFMT.max);
+    o.donvi = v.trim();
+  }
+  return o;
+}
+function makeName(tpl, info0) {
+  const info = fmtInfo(info0);
   let s = tpl.replace(/\{(so|donvi|mst|kyhieu|ngay)\}/gi, (_, k) => info[k.toLowerCase()] || "");
   s = s.replace(/[\\/:*?"<>|\r\n\t]/g, " ").replace(/\s+/g, " ").trim().replace(/^[_\-. ]+|[_\-. ]+$/g, "");
   if (s.length > 150) s = s.slice(0, 150).trim();
@@ -711,6 +818,7 @@ function lock(on) {
   ["optMoney", "optMerge", ...Object.values(LBL_IDS)].forEach((id) => ($(id).disabled = on));
   $("btnStop").hidden = !on;
   $("tpl").disabled = on; $("sep").disabled = on;
+  ["fmtNgay", "fmtSo", "fmtSoN", "fmtMst", "fmtMstN", "fmtPre", "fmtSuf", "fmtShort", "fmtNoAcc", "fmtMax", "preset", "presetSave"].forEach((id) => ($(id).disabled = on));
   document.querySelectorAll(".opt").forEach((b) => (b.disabled = on));
 }
 async function pickFiles(list) {
@@ -744,8 +852,56 @@ function syncOpts() {
     b.setAttribute("aria-pressed", i >= 0 ? "true" : "false");
     b.querySelector(".n").textContent = i >= 0 ? i + 1 : "";
   });
+  syncFmt();
 }
-function buildTpl() { $("tpl").value = picked.map((k) => `{${k}}`).join($("sep").value); updatePreview(); }
+function buildTpl() {
+  const sep = $("sep").value, parts = picked.map((k) => `{${k}}`);
+  if (NAMEFMT.pre) parts.unshift(NAMEFMT.pre); if (NAMEFMT.suf) parts.push(NAMEFMT.suf);
+  $("tpl").value = picked.length ? parts.join(sep) : ""; updatePreview();
+}
+function renderNgayBuild() {
+  const tok = NAMEFMT.ngayTok || [], NAME = { yyyy: "Năm 4 số", yy: "Năm 2 số", mm: "Tháng", m: "Tháng", dd: "Ngày", d: "Ngày" };
+  $("ngayBuild").innerHTML = tok.length ? tok.map((t) => `<span class="chip${TOKV[t] ? "" : " s"}">${esc(NAME[t] || t)}</span>`).join("") + `<span class="res">→ ${esc(fmtDateTok(tok, "07", "10", "2025"))}</span>`
+    : `<span style="color:var(--muted)">Chưa có gì. Bấm "Năm", "Tháng", "Ngày" ở trên.</span>`;
+  $("ngayCustom").hidden = NAMEFMT.ngay !== "custom";
+}
+function syncFmt() {
+  let any = false;
+  document.querySelectorAll("#fmtbox .fmtrow").forEach((r) => { const on = r.classList.contains("always") ? picked.length > 0 : picked.includes(r.dataset.for); r.hidden = !on; any = any || on; });
+  $("fmtbox").classList.toggle("none", !any);
+  $("fmtAdv").hidden = !picked.length;
+  fmtSummary();
+}
+function fmtSummary() {
+  const F = NAMEFMT, a = [];
+  if (picked.includes("ngay") && F.ngay !== "dd-mm-yyyy") a.push("ngày " + (F.ngay === "custom" ? fmtDateTok(F.ngayTok || [], "07", "10", "2025") : { yyyymmdd: "20251007", "yyyy-mm-dd": "2025-10-07", "dd.mm.yyyy": "07.10.2025", ddmmyyyy: "07102025", "yyyy.mm.dd": "2025.10.07" }[F.ngay]));
+  if (picked.includes("so") && F.so !== "keep") a.push(F.so === "trim" ? "bỏ số 0 đầu" : `số HĐ ${F.soN} số cuối`);
+  if (picked.includes("mst") && F.mst === "last") a.push(`MST ${F.mstN} số cuối`);
+  if (picked.includes("donvi")) { if (F.short) a.push("bỏ loại hình công ty"); if (F.noacc) a.push("bỏ dấu"); if (F.max) a.push(`tối đa ${F.max} ký tự`); }
+  if (F.pre || F.suf) a.push("thêm chữ cố định");
+  const el = $("fmtSum"); el.textContent = a.length ? "Đang dùng: " + a.join(", ") : "ngày, số hóa đơn, tên đơn vị… (đang để mặc định)"; el.classList.toggle("on", a.length > 0);
+}
+const nameState = () => ({ tpl: $("tpl").value, sep: $("sep").value, fmt: { ...NAMEFMT } });
+function saveNameState() { lsSet("tachpdf_name", JSON.stringify(nameState())); }
+function applyNameState(o) {
+  if (!o) return;
+  Object.assign(NAMEFMT, o.fmt || {});
+  if (o.sep !== undefined && [...$("sep").options].some((x) => x.value === o.sep)) $("sep").value = o.sep;
+  if (o.tpl) $("tpl").value = o.tpl;
+  $("fmtNgay").value = NAMEFMT.ngay; $("fmtSo").value = NAMEFMT.so; $("fmtShort").checked = !!NAMEFMT.short; $("fmtNoAcc").checked = !!NAMEFMT.noacc; $("fmtMax").value = String(NAMEFMT.max || 0);
+  $("fmtSoN").value = NAMEFMT.soN || 4; $("fmtMst").value = NAMEFMT.mst || "keep"; $("fmtMstN").value = NAMEFMT.mstN || 4; $("fmtPre").value = NAMEFMT.pre || ""; $("fmtSuf").value = NAMEFMT.suf || "";
+  $("soLastBox").hidden = NAMEFMT.so !== "last"; $("mstLastBox").hidden = NAMEFMT.mst !== "last"; renderNgayBuild();
+  picked = [...$("tpl").value.matchAll(/\{(so|donvi|mst|ngay|kyhieu)\}/gi)].map((m) => m[1].toLowerCase());
+  syncOpts(); updatePreview();
+}
+const presets = () => { try { return JSON.parse(lsGet("tachpdf_presets") || "[]"); } catch { return []; } };
+function renderPresets(sel) {
+  const ps = presets();
+  $("preset").innerHTML = `<option value="">— Chọn kiểu đã lưu —</option>` + ps.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join("");
+  if (sel !== undefined) $("preset").value = String(sel);
+  $("presetDel").hidden = $("preset").value === "";
+  $("presetRow").hidden = !ps.length;
+}
 function updatePreview() {
   const info = previewInfo || SAMPLE;
   const tpl = $("tpl").value.trim();
@@ -756,14 +912,58 @@ $("opts").addEventListener("click", (e) => {
   const b = e.target.closest(".opt"); if (!b || b.disabled) return;
   const k = b.dataset.k, i = picked.indexOf(k);
   if (i >= 0) picked.splice(i, 1); else picked.push(k);
-  syncOpts(); buildTpl();
+  syncOpts(); buildTpl(); saveNameState();
 });
-$("sep").addEventListener("change", buildTpl);
+$("sep").addEventListener("change", () => { buildTpl(); saveNameState(); });
+const fmtChanged = () => {
+  const pre0 = NAMEFMT.pre, suf0 = NAMEFMT.suf;
+  NAMEFMT.ngay = $("fmtNgay").value; NAMEFMT.so = $("fmtSo").value; NAMEFMT.short = $("fmtShort").checked; NAMEFMT.noacc = $("fmtNoAcc").checked; NAMEFMT.max = +$("fmtMax").value || 0;
+  NAMEFMT.soN = Math.max(1, +$("fmtSoN").value || 4); NAMEFMT.mst = $("fmtMst").value; NAMEFMT.mstN = Math.max(1, +$("fmtMstN").value || 4);
+  NAMEFMT.pre = $("fmtPre").value.replace(/[\\/:*?"<>|]/g, "").trim(); NAMEFMT.suf = $("fmtSuf").value.replace(/[\\/:*?"<>|]/g, "").trim();
+  $("soLastBox").hidden = NAMEFMT.so !== "last"; $("mstLastBox").hidden = NAMEFMT.mst !== "last"; renderNgayBuild();
+  if (pre0 !== NAMEFMT.pre || suf0 !== NAMEFMT.suf) buildTpl(); else updatePreview();
+  fmtSummary();
+  saveNameState();
+};
+["fmtNgay", "fmtSo", "fmtShort", "fmtNoAcc", "fmtMax", "fmtSoN", "fmtMst", "fmtMstN"].forEach((id) => $(id).addEventListener("change", fmtChanged));
+["fmtSoN", "fmtMstN", "fmtPre", "fmtSuf"].forEach((id) => $(id).addEventListener("input", fmtChanged));
+$("ngayTok").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const t = b.dataset.t, a = NAMEFMT.ngayTok = [...(NAMEFMT.ngayTok || [])];
+  if (t === "⌫") a.pop(); else if (a.length < 12) a.push(t);
+  renderNgayBuild(); updatePreview(); saveNameState(); fmtSummary();
+});
+$("ngayCustom").querySelector(".nex").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  NAMEFMT.ngayTok = b.dataset.p.split(","); renderNgayBuild(); updatePreview(); saveNameState(); fmtSummary();
+});
+$("preset").addEventListener("change", () => {
+  const p = presets()[+$("preset").value];
+  if (p) { applyNameState(p); saveNameState(); }
+  $("presetDel").hidden = $("preset").value === "";
+});
+$("presetSave").addEventListener("click", () => {
+  const def = $("pfile").textContent.replace(/\.pdf$/, "");
+  const name = (prompt("Đặt tên cho kiểu đặt tên file này (VD: Kế toán – Ngày-Số-Tên):", def.slice(0, 40)) || "").trim();
+  if (!name) return;
+  const ps = presets(), i = ps.findIndex((p) => p.name === name), item = { name, ...nameState() };
+  if (i >= 0) ps[i] = item; else ps.push(item);
+  lsSet("tachpdf_presets", JSON.stringify(ps)); renderPresets(i >= 0 ? i : ps.length - 1);
+  setStatus(`Đã lưu kiểu đặt tên "${name}". Lần sau chọn lại ở ô "Kiểu đặt tên đã lưu".`);
+});
+$("presetDel").addEventListener("click", () => {
+  const i = +$("preset").value, ps = presets(); if (!ps[i]) return;
+  if (!confirm(`Xóa kiểu đặt tên "${ps[i].name}"?`)) return;
+  ps.splice(i, 1); lsSet("tachpdf_presets", JSON.stringify(ps)); renderPresets();
+});
 $("tpl").addEventListener("input", () => {
   picked = [...$("tpl").value.matchAll(/\{(so|donvi|mst|ngay|kyhieu)\}/gi)].map((m) => m[1].toLowerCase());
-  syncOpts(); updatePreview();
+  syncOpts(); updatePreview(); saveNameState();
 });
 syncOpts(); updatePreview();
+try { applyNameState(JSON.parse(lsGet("tachpdf_name") || "null")); } catch {}
+renderPresets();
+renderNgayBuild();
 $("btnStop").addEventListener("click", () => { state.stop = true; setStatus("Đang dừng…"); });
 $("btnTest").addEventListener("click", () => run(10));
 $("btnRun").addEventListener("click", () => run(0));
@@ -1223,7 +1423,7 @@ async function run(limit) {
       if (!go) break;
     }
     if (!groups.length || groups.every((g) => !g.info.so && !g.info.donvi)) {
-      setStatus("Không đọc được thông tin hóa đơn trong file. Kiểm tra lại file, hoặc thêm nhãn trong Tùy chỉnh nâng cao.", true); lock(false); return;
+      setStatus("Không đọc được thông tin hóa đơn trong file. Kiểm tra lại file, hoặc thêm nhãn ở mục “Gõ mẫu tên tay, thêm nhãn…”.", true); lock(false); return;
     }
 
     // tra tên chuẩn + trạng thái từng hóa đơn
