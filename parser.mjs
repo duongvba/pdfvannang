@@ -62,6 +62,10 @@ export function parseMoney(s) {
   return Number.isFinite(n) ? n : null;
 }
 
+/* phần tiếng Anh trong ngoặc của hóa đơn song ngữ: "(Date)", "(Tax code)", "(Company's name)"… */
+const PAREN = "(?:[ \\t]*\\([^()\\r\\n]{1,40}\\))?";
+/* dòng ghi chú của nhà cung cấp phần mềm hóa đơn (thường in dọc lề, có MST của họ) */
+const VENDOR_LINE = /phat hanh boi|phan mem hoa don|giai phap hoa don|cung cap (?:giai phap|dich vu|phan mem)|khoi tao tu phan mem|www\.|https?:|\bmisa\b|meinvoice|vnpt|viettel|easyinvoice|bkav|fast e-?invoice/;
 const MONEY_RE = "(-?\\d{1,3}(?:[.,]\\d{3})+(?:[.,]\\d{1,2})?|-?\\d+(?:[.,]\\d{1,2})?)";
 
 function compile(list) { return list.map((l) => new RegExp(l, "g")); }
@@ -70,7 +74,7 @@ function compile(list) { return list.map((l) => new RegExp(l, "g")); }
 function findField(t, ft, regs, from = 0, opts = {}) {
   let best = null;
   for (const re of regs) {
-    const full = new RegExp("(?:" + re.source + ")[ \\t]*[:;.]?[ \\t]*([^\\r\\n]*)", "g");
+    const full = new RegExp("(?:" + re.source + ")" + PAREN + "[ \\t]*[:;.]?[ \\t]*([^\\r\\n]*)", "g");
     full.lastIndex = from;
     let m;
     while ((m = full.exec(ft))) {
@@ -79,6 +83,7 @@ function findField(t, ft, regs, from = 0, opts = {}) {
       const p = v.indexOf("   "); if (p >= 0) v = v.slice(0, p);
       v = v.trim().replace(/^[:;.\-|_ ]+|[:;.\-|_ ]+$/g, "");
       if (opts.need && !opts.need.test(v)) continue;
+      if (opts.skipLine) { const ls = ft.lastIndexOf("\n", m.index) + 1, le = ft.indexOf("\n", m.index); if (opts.skipLine.test(ft.slice(ls, le < 0 ? undefined : le))) continue; }
       const hit = { v, end: m.index + m[0].length, at: m.index };
       if (opts.last) { if (!best || hit.at > best.at) best = hit; }
       else { if (!best || hit.at < best.at) best = hit; break; }
@@ -113,13 +118,14 @@ export function parseInvoice(text, extra) {
   const ft = fold(t);
 
   // Số hóa đơn: "Số:", "Số HĐ:", "Số hóa đơn:" theo sau là >= 5 chữ số
-  const mSo = ft.match(/\bso(?: (?:hd|hoa don))?[ \t]*[:;.]?[ \t]*([0-9o]{5,})\b/);
+  const mSo = ft.match(new RegExp("\\bso(?: (?:hd|hoa don))?" + PAREN + "[ \\t]*[:;.]?[ \\t]*([0-9o]{5,})\\b"));
   const so = mSo ? mSo[1].replace(/o/g, "0") : "";
 
   // Ngày: "Ngày 30 tháng 09 năm 2022" hoặc "Ngày lập: 30/09/2022"
   let ngay = "";
-  const d1 = ft.match(/ngay\s+(\d{1,2})\s+thang\s+(\d{1,2})\s+nam\s+(\d{4})/);
-  const d2 = ft.match(/ngay(?: lap| hoa don| xuat)?[ \t]*[:;.]?[ \t]*(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
+  const P = PAREN + "\\s*";
+  const d1 = ft.match(new RegExp("ngay" + P + "(\\d{1,2})\\s+thang" + P + "(\\d{1,2})\\s+nam" + P + "(\\d{4})"));
+  const d2 = ft.match(new RegExp("ngay(?: lap| hoa don| xuat)?" + PAREN + "[ \\t]*[:;.]?[ \\t]*(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})"));
   const d = d1 || d2;
   if (d) ngay = `${d[1].padStart(2, "0")}-${d[2].padStart(2, "0")}-${d[3]}`;
 
@@ -129,8 +135,11 @@ export function parseInvoice(text, extra) {
   let donvi = dv.v, mst = "";
   const fromBuyer = dv.v ? dv.end : nm.v ? nm.end : -1;
   if (fromBuyer >= 0) {
-    const ms = findField(t, ft, L.mst, fromBuyer, { need: /\d{5,}/ });
-    mst = ms.v.replace(/[oO]/g, "0").replace(/[^\d-]/g, "").replace(/^-+|-+$/g, "");
+    const ms = findField(t, ft, L.mst, fromBuyer, { need: /^[\doO][\doO\s-]{8,}/, skipLine: VENDOR_LINE });
+    // người mua nước ngoài thường không có MST: chỉ nhận MST nằm gần phần người mua (trước bảng hàng hóa)
+    const gap = ms.at >= 0 ? ft.slice(fromBuyer, ms.at) : "";
+    if (ms.at >= 0 && !/\bstt\b|ten hang|thanh tien|cong tien/.test(gap))
+      mst = ms.v.replace(/[oO]/g, "0").replace(/[^\d-]/g, "").replace(/^-+|-+$/g, "");
   }
   if (!donvi) donvi = nm.v;
 

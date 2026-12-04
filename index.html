@@ -801,6 +801,7 @@ function fmtInfo(info) {
 }
 function makeName(tpl, info0) {
   const info = fmtInfo(info0);
+  for (const k of Object.keys(info)) if (typeof info[k] === "string") info[k] = info[k].replace(/[\\/:*?"<>|\r\n\t]/g, " ").replace(/\s+/g, " ").trim();
   let s = tpl.replace(/\{(so|donvi|mst|kyhieu|ngay)\}/gi, (_, k) => info[k.toLowerCase()] || "");
   s = s.replace(/[\\/:*?"<>|\r\n\t]/g, " ").replace(/\s+/g, " ").trim().replace(/^[_\-. ]+|[_\-. ]+$/g, "");
   if (s.length > 150) s = s.slice(0, 150).trim();
