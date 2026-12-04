@@ -23,9 +23,9 @@ const HTML = `
 </section>
 <section aria-label="Kết quả" style="display:grid;gap:10px">
   <div class="summary" id="xmSummary"></div>
-  <div class="tablewrap"><table>
-    <thead><tr><th>#</th><th>Ký hiệu</th><th>Số HĐ</th><th>Ngày</th><th>Người bán</th><th>Người mua</th><th class="num">Tiền hàng</th><th class="num">Thuế</th><th class="num">Tổng cộng</th><th>Mã tra cứu</th><th>Kiểm tra</th></tr></thead>
-    <tbody id="xmBody"><tr class="example"><td class="num">1</td><td>1C26TAA</td><td class="mono">00000123</td><td>15/11/2026</td><td>CÔNG TY TNHH MẪU THỬ A</td><td>CỬA HÀNG VĂN PHÒNG PHẨM B</td><td class="num">12.500.000</td><td class="num">1.000.000</td><td class="num">13.500.000</td><td class="mono">A1B2C3D4E5<br><small>MISA meInvoice</small></td><td>Ví dụ</td></tr></tbody>
+  <div class="tablewrap" id="xmWrap"><table>
+    <thead><tr><th>#</th><th>Ký hiệu</th><th>Số HĐ</th><th>Ngày</th><th>Người bán</th><th class="num">Tiền hàng</th><th class="num">Thuế</th><th class="num">Tổng cộng</th><th>Mã tra cứu</th><th>Kiểm tra</th></tr></thead>
+    <tbody id="xmBody"><tr class="example"><td class="num">1</td><td>1C26TAA</td><td class="mono">00000123</td><td>15/11/2026</td><td>CÔNG TY TNHH MẪU THỬ A</td><td class="num">12.500.000</td><td class="num">1.000.000</td><td class="num">13.500.000</td><td class="mono">A1B2C3D4E5<br><small>MISA meInvoice</small></td><td>Ví dụ</td></tr></tbody>
   </table></div>
 </section>`;
 
@@ -125,7 +125,7 @@ export function parseInvoiceXml(xmlText, fileName) {
 export function initXml(D) {
   const { $, esc } = D;
   const style = document.createElement("style");
-  style.textContent = "#viewXml table { min-width: 1000px; } #viewXml td:nth-child(5), #viewXml td:nth-child(6) { min-width: 210px; } #viewXml td.num, #viewXml td:nth-child(4) { white-space: nowrap; } #viewXml td:last-child { min-width: 160px; } #viewXml td:nth-child(10) { min-width: 150px; word-break: break-all; }";
+  style.textContent = "#xmWrap { max-height: 72vh; overflow: auto; } #xmWrap thead th { position: sticky; top: 0; z-index: 1; background: var(--sheet); box-shadow: inset 0 -1px var(--line); } #viewXml table { min-width: 940px; } #viewXml td:nth-child(5) { min-width: 230px; } #viewXml td.num, #viewXml td:nth-child(4) { white-space: nowrap; } #viewXml td:last-child { min-width: 150px; } #viewXml td:nth-child(9) { min-width: 140px; } #viewXml td:nth-child(9) .mono { white-space: nowrap; }";
   document.head.appendChild(style);
   $("viewXml").innerHTML = HTML;
   const st = { files: [], rows: [], xlsx: null, busy: false };
@@ -229,11 +229,11 @@ export function initXml(D) {
       // bảng trên trang
       $("xmBody").innerHTML = rows.map((r, i) => `<tr class="${r.dup ? "bad" : r.notes.length ? "check" : ""}">
         <td class="num">${i + 1}</td><td class="mono">${esc(r.kh)}</td><td class="mono">${esc(r.so)}</td><td>${esc(ymd(r.ngay))}</td>
-        <td>${esc(r.banTen)}<br><small class="mono">${esc(r.banMst)}</small></td><td>${esc(r.muaTen)}<br><small class="mono">${esc(r.muaMst)}</small></td>
+        <td>${esc(r.banTen)}<br><small class="mono">${esc(r.banMst)}</small></td>
         <td class="num">${fmt(r.tienHang)}</td><td class="num">${fmt(r.thue)}</td><td class="num"><b>${fmt(r.tong)}</b></td>
         <td>${r.code ? `<span class="mono">${esc(r.code)}</span>` : '<span class="tag warn">Không có</span>'}<br><small>${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.provName || "Trang tra cứu")}</a>` : esc(r.provName)}</small></td>
         <td>${r.notes.length ? `<span class="tag ${r.dup ? "bad" : "warn"}">${esc(r.notes.join("; "))}</span>` : '<span class="tag ok">OK</span>'}</td></tr>`).join("")
-        + bad.map((b) => `<tr class="bad"><td></td><td colspan="9">${esc(b.file)}</td><td><span class="tag bad">${esc(b.msg)}</span></td></tr>`).join("");
+        + bad.map((b) => `<tr class="bad"><td></td><td colspan="8">${esc(b.file)}</td><td><span class="tag bad">${esc(b.msg)}</span></td></tr>`).join("");
       const dups = rows.filter((r) => r.dup).length, warn = rows.filter((r) => !r.dup && r.notes.length).length;
       $("xmSummary").innerHTML = `<span class="pill">${rows.length} hóa đơn</span><span class="pill">Tiền hàng ${fmt(sumTien)}</span><span class="pill">Thuế ${fmt(sumThue)}</span><span class="pill ok">Tổng ${fmt(sumTong)}</span>`
         + `<span class="pill ${noCode.length ? "warn" : "ok"}">${rows.length - noCode.length} có mã tra cứu${noCode.length ? ` · ${noCode.length} thiếu` : ""}</span>`
