@@ -1,6 +1,6 @@
 /* =====================================================================
    Tạo file Excel .xlsx tối giản (không cần thư viện ngoài, dùng JSZip).
-   sheets: [{ name, cols: [{ header, width, type: "text"|"money"|"int" }], rows: [[...]], totals: [colIndex...] }]
+   sheets: [{ name, cols: [{ header, width, type: "text"|"money"|"int"|"link" } (link: url hoặc {url,text})], rows: [[...]], totals: [colIndex...] }]
    ===================================================================== */
 
 const xmlEsc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))
@@ -11,17 +11,18 @@ function colName(i) { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = S
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>
-<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>
+<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font></fonts>
 <fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F4E79"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top style="thin"/><bottom style="double"/><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="6">
+<cellXfs count="7">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
 <xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
 <xf numFmtId="164" fontId="2" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
 <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -38,6 +39,14 @@ function sheetXml(sh) {
       if (v === null || v === undefined || v === "") return "";
       if ((c.type === "money" || c.type === "int") && typeof v === "number" && Number.isFinite(v))
         return `<c r="${ref}" s="${c.type === "money" ? 2 : 0}"><v>${v}</v></c>`;
+      if (c.type === "link") {
+        const url = typeof v === "object" ? v.url : v, label = typeof v === "object" ? v.text || v.url : v;
+        if (/^https?:\/\//i.test(url) && url.length < 250) {
+          const q = (x) => xmlEsc(String(x).replace(/"/g, '""'));
+          return `<c r="${ref}" t="str" s="6"><f>HYPERLINK("${q(url)}","${q(String(label).slice(0, 250))}")</f><v>${xmlEsc(label)}</v></c>`;
+        }
+        return `<c r="${ref}" t="inlineStr" s="0"><is><t xml:space="preserve">${xmlEsc(label)}</t></is></c>`;
+      }
       return `<c r="${ref}" t="inlineStr" s="${c.type === "text" ? 3 : 0}"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
     }).join("");
     rows.push(`<row r="${rn}">${cells}</row>`);

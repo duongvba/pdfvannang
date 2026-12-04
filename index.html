@@ -1648,7 +1648,7 @@ const GROUPS = [
 const VIEWS = {
   home: { el: "viewHome", hash: "", title: 'Bộ công cụ PDF <span>cho văn phòng</span>', sub: "Chọn một công cụ để bắt đầu. Mỗi công cụ đều có nút thử với file mẫu." },
   tach: { el: "viewTach", hash: "#tach-hoa-don", name: "Tách hóa đơn PDF", desc: "Tách file nhiều hóa đơn, đặt tên theo đơn vị, lập bảng kê Excel.", title: 'Tách hóa đơn PDF <span>theo tên đơn vị</span>', sub: 'Thả file PDF gồm nhiều hóa đơn. Mỗi hóa đơn được tách thành một file riêng, đặt tên theo dòng "Tên đơn vị" in trên hóa đơn, rồi tải về một file ZIP.' },
-  xml: { el: "viewXml", hash: "#hoa-don-xml", name: "Đọc hóa đơn XML", desc: "Lập bảng kê Excel chính xác 100% từ file XML hóa đơn điện tử.", isNew: true, title: 'Đọc hóa đơn XML <span>ra bảng kê Excel</span>', sub: "Thả hàng loạt file XML hóa đơn điện tử (hoặc file ZIP). Ra bảng kê, chi tiết hàng hóa, phát hiện hóa đơn trùng và số liệu lệch." },
+  xml: { el: "viewXml", hash: "#hoa-don-xml", name: "Đọc hóa đơn XML", desc: "Đọc hàng loạt XML: bảng kê Excel, mã tra cứu, link tra cứu từng hóa đơn.", isNew: true, title: 'Đọc hóa đơn XML <span>ra bảng kê Excel</span>', sub: "Thả hàng loạt file XML, file ZIP hoặc cả thư mục. Ra bảng kê, mã tra cứu, đơn vị phát hành, link tra cứu, chi tiết hàng hóa, phát hiện hóa đơn trùng và số liệu lệch." },
   nhan: { el: "viewNhan", hash: "#tach-theo-nhan", name: "Tách theo nhãn", desc: "Tách phiếu lương, giấy báo… đặt tên theo họ tên, mã nhân viên.", title: 'Tách PDF <span>theo nhãn tự chọn</span>', sub: "Tách phiếu lương, giấy báo, chứng chỉ… thành từng file, đặt tên theo thông tin bạn chọn (họ tên, mã nhân viên…)." },
   ghep: { el: "viewGhep", hash: "#ghep-sap-xep", name: "Ghép & sắp xếp trang", desc: "Ghép nhiều PDF và ảnh, kéo thả đổi thứ tự, xoay, xóa trang.", isNew: true, title: 'Ghép & sắp xếp <span>trang PDF</span>', sub: "Thêm nhiều file PDF hoặc ảnh, kéo thả để sắp xếp, xoay hoặc xóa từng trang, rồi xuất ra một file PDF." },
   dong: { el: "viewDong", hash: "#dong-dau", name: "Đóng dấu hàng loạt", desc: "Đóng dấu ĐÃ THANH TOÁN, con dấu, chữ ký, số trang cho nhiều file.", isNew: true, title: 'Đóng dấu <span>hàng loạt</span>', sub: 'Chèn dấu chữ ("ĐÃ THANH TOÁN", "BẢN SAO"…), ảnh con dấu, chữ ký, logo hoặc số trang cho nhiều file PDF cùng lúc.' },
@@ -2001,7 +2001,7 @@ initMatKhau(TOOL_DEPS());
 /* ---------- Thử với file mẫu (không tính lượt dùng thử) ---------- */
 const SAMPLES = {
   tach: { after: "drop", inputs: [["fileInput", ["mau/HoaDon_mau_10HD.pdf"]]] },
-  xml: { after: "xmDrop", inputs: [["xmInput", ["mau/HoaDon_XML_mau.zip"]]] },
+  xml: { after: "xmDrop", inputs: [["xmInput", ["mau/HoaDon_XML_TraCuu_mau.zip"]]] },
   nhan: { after: "nhDrop", inputs: [["nhInput", ["mau/PhieuLuong_mau.pdf"]]] },
   ghep: { after: "gpDrop", inputs: [["gpInput", ["mau/HopDong_ban_cu.pdf", "mau/Anh_chup_hop_dong.jpg"]]] },
   dong: { after: "dgDrop", inputs: [["dgInput", ["mau/HoaDon_mau_10HD.pdf"]]] },
