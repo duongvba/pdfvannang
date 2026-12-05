@@ -15,7 +15,7 @@ async function textPieces(page) {
     if (!fontInfo[it.fontName]) {
       let name = "";
       try { name = page.commonObjs.get(it.fontName)?.name || ""; } catch {}
-      fontInfo[it.fontName] = { bold: /bold|black|heavy|semibold|demi|,b\b|-b\b/i.test(name), italic: /italic|oblique|,i\b|-i\b/i.test(name) };
+      fontInfo[it.fontName] = { bold: /bold|black|heavy|semibold|demi|,b\b|-b\b/i.test(name), italic: /italic|oblique|,i\b|-i\b/i.test(name), sans: /arial|helvet|sans|tahoma|verdana|calibri|segoe|roboto|inter\b/i.test(name) };
     }
     const [a, b, c, d, e, f] = it.transform;
     if (Math.abs(b) > Math.abs(a) * 0.3) continue;          // bỏ chữ xoay dọc
@@ -181,6 +181,42 @@ async function ocrPieces(page, worker) {
   c.width = c.height = 0;
   if (res.length === 1 && parts[0].canvas === c) res[0].w = vp1.width, res[0].h = vp1.height;
   return res;
+}
+
+/* ---------- 1d. Dòng chữ của trang cho công cụ Sửa PDF (toạ độ pt, gốc trên-trái, theo hướng hiển thị gốc) ---------- */
+function linesWithChars(lines) {
+  return lines.map((l) => {
+    const chars = [];
+    l.items.forEach((it, k) => {
+      if (k && it.x0 - l.items[k - 1].x1 > l.size * 0.12 && !/\s$/.test(l.items[k - 1].s)) chars.push({ c: " ", x0: l.items[k - 1].x1, x1: it.x0 });
+      const n = [...it.s].length, w = (it.x1 - it.x0) / Math.max(1, n);
+      [...it.s].forEach((c, j) => chars.push({ c, x0: it.x0 + j * w, x1: it.x0 + (j + 1) * w }));
+    });
+    const it0 = l.items[0] || {};
+    return { text: chars.map((c) => c.c).join(""), chars, x0: l.x0, x1: l.x1, base: l.base, size: l.size, top: l.base - l.size, bold: !!it0.bold, italic: !!it0.italic, sans: !!it0.sans, ocr: !!it0.ocr };
+  }).filter((l) => l.text.trim());
+}
+export async function pageTextLines(page) {
+  const r = await textPieces(page);
+  return linesWithChars(toLines(r.pieces, r.w));
+}
+export async function ocrTextLines(page, worker) {
+  const vp1 = page.getViewport({ scale: 1 }), k = Math.min(300 / 72, 3200 / Math.max(vp1.width, vp1.height)), vp = page.getViewport({ scale: k });
+  const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: x, viewport: vp }).promise;
+  await worker.setParameters({ tessedit_pageseg_mode: "3" });
+  const res = await worker.recognize(c, {}, { text: true, blocks: true });
+  c.width = c.height = 0;
+  const pieces = []; let lid = 0;
+  for (const bl of res.data.blocks || []) for (const p of bl.paragraphs || []) for (const l of p.lines || []) {
+    lid++;
+    const ws = (l.words || []).filter((w) => (w.confidence ?? 90) >= 30 && (w.text || "").trim());
+    if (!ws.length) continue;
+    const size = Math.max(6, Math.min(40, ((l.bbox.y1 - l.bbox.y0) / k) * 0.78));
+    for (const w of ws) pieces.push({ s: fixWord((w.text || "").normalize("NFC").trim()), x0: w.bbox.x0 / k, x1: w.bbox.x1 / k, base: l.bbox.y1 / k - size * 0.18, size, bold: false, italic: false, ocr: true, lid });
+  }
+  return linesWithChars(toLines(pieces, vp1.width));
 }
 
 /* ---------- 2. Ghép thành dòng và các đoạn trong dòng ---------- */
