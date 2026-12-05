@@ -49,6 +49,16 @@
 html, body { margin: 0; }
 body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--font-body); }
 main { max-width: 1080px; margin: 0 auto; padding: 20px 20px 48px; display: grid; gap: 20px; }
+/* độ rộng theo loại công cụ: xem/sửa trang PDF thì giãn rộng, form + bảng rộng vừa, còn lại giữ 1080px cho dễ đọc */
+main:has(#viewGhep:not([hidden]) #gpTools:not([hidden])), main:has(#viewSoSanh:not([hidden]) #ssResult:not([hidden])),
+main:has(#viewWord:not([hidden]) #cwWork:not([hidden])), main:has(#viewExcel:not([hidden]) #cxWork:not([hidden])),
+main:has(#viewChe:not([hidden]) #chReview:not([hidden])) { max-width: min(1800px, 100%); padding-left: 16px; padding-right: 16px; }
+main:has(#viewXml:not([hidden])), main:has(#viewTach:not([hidden])) { max-width: min(1400px, 100%); }
+main .pagehead .sub, main .pagehead p { max-width: 760px; }
+/* chế độ toàn màn hình dùng chung */
+.fsmode { position: fixed !important; inset: 0; z-index: 55; background: var(--paper); padding: 8px 10px; overflow: auto; margin: 0 !important; border-radius: 0 !important; }
+body:has(.fsmode) { overflow: hidden; }
+.fsbar { display: flex; justify-content: flex-end; gap: 8px; }
 header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 h1 { font: 700 26px/1.2 var(--font-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
 h1 span { color: var(--stamp); }

@@ -21,6 +21,7 @@ const HTML = `
   <div class="status" id="ssStatus" role="status">Chọn 2 file PDF cần so sánh.</div>
 </section>
 <section class="panel" id="ssResult" aria-label="Kết quả so sánh" hidden>
+  <div class="fsbar"><button class="btn sm" type="button" id="ssFs" title="Toàn màn hình (Esc để thoát)">⛶ Toàn màn hình</button></div>
   <div class="summary" id="ssSummary"></div>
   <div class="sslegend"><span class="ssdel">chữ bị xóa / sửa ở bản cũ</span><span class="ssins">chữ thêm / sửa ở bản mới</span></div>
   <div class="tablewrap"><table><thead><tr><th>#</th><th>Trang</th><th>Loại</th><th>Bản cũ</th><th>Bản mới</th></tr></thead><tbody id="ssList"></tbody></table></div>
@@ -244,6 +245,10 @@ export function initSoSanh(D) {
     if (flash !== undefined) document.querySelectorAll(`.sshl[data-c="${flash}"]`).forEach((e) => e.classList.add("flash"));
   }
   $("ssPrev").addEventListener("click", () => { if (st.cur > 0) { st.cur--; renderPage(); } });
+  const setFs = (on) => { $("ssResult").classList.toggle("fsmode", on); $("ssFs").textContent = on ? "✕ Thoát toàn màn hình" : "⛶ Toàn màn hình"; renderPage(); };
+  $("ssFs").addEventListener("click", () => setFs(!$("ssResult").classList.contains("fsmode")));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("ssResult").classList.contains("fsmode")) setFs(false); });
+  let rsT; window.addEventListener("resize", () => { if (!$("ssResult").hidden) { clearTimeout(rsT); rsT = setTimeout(renderPage, 300); } });
   $("ssNext").addEventListener("click", () => { if (st.cur < st.pages - 1) { st.cur++; renderPage(); } });
   $("ssList").addEventListener("click", async (e) => {
     const tr = e.target.closest("tr"); if (!tr) return;

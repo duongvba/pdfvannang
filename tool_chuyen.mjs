@@ -6,7 +6,9 @@ import { readPages, toWordModel, toFlowModel, toTables, toNumber } from "./layou
 const CSS = `
 .cvwrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 @media (max-width: 900px) { .cvwrap { grid-template-columns: 1fr; } .cvorig { display: none; } .cvwrap.showorig .cvorig { display: block; } }
-.cvpane { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); overflow: auto; max-height: 82vh; }
+.cvpane { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); overflow: auto; max-height: calc(100vh - 170px); min-height: 360px; }
+.fsmode .cvpane { max-height: calc(100vh - 60px); height: calc(100vh - 60px); }
+.fsmode .fsbar { margin-bottom: 6px; }
 .cvpane h3 { position: sticky; top: 0; z-index: 2; margin: 0; padding: 8px 12px; font: 700 13px var(--font-body); background: var(--sheet); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .cvorig img { display: block; width: calc((100% - 24px) * var(--cvz, 1)); max-width: none; margin: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.18); background: #fff; cursor: zoom-in; }
 .cvorig[data-z="1"] img { margin: 12px auto; }
@@ -16,7 +18,7 @@ const CSS = `
 .cvdoc p.pgmark { color: #8a8f99; cursor: pointer; user-select: none; }
 .cvdoc p.pgmark:hover { color: #1e63d6; text-decoration: underline; }
 .cvorig img.flash { outline: 3px solid #1e63d6; }
-.cvdoc { margin: 12px; padding: 36px 34px; background: #fff; color: #111; box-shadow: 0 1px 4px rgba(0,0,0,.18); font-family: "Times New Roman", "Noto Serif", serif; font-size: 13pt; line-height: 1.32; outline: none; min-height: 400px; }
+.cvdoc { max-width: 860px; margin: 12px auto; padding: 36px 34px; background: #fff; color: #111; box-shadow: 0 1px 4px rgba(0,0,0,.18); font-family: "Times New Roman", "Noto Serif", serif; font-size: 13pt; line-height: 1.32; outline: none; min-height: 400px; }
 .cvdoc p { margin: 0; white-space: pre-wrap; tab-size: 4; }
 .cvdoc table { border-collapse: collapse; width: 100%; min-width: 0 !important; table-layout: fixed; margin: 4px 0; }
 .cvdoc table.bd td { border: 1px solid #333; padding: 2px 5px; }
@@ -160,6 +162,7 @@ export function initChuyen(D, mode) {
   <div class="status" id="${P}Status" role="status">Chưa chọn file.</div>
 </section>
 <section id="${P}Work" hidden>
+  <div class="fsbar"><button class="btn sm" type="button" id="${P}Fs" title="Toàn màn hình (Esc để thoát)">⛶ Toàn màn hình</button></div>
   <div class="cvwrap" id="${P}Wrap">
     <div class="cvpane cvorig"><h3><span>Bản gốc</span><span class="cvtools"><button class="btn sm" type="button" data-z="-1" title="Thu nhỏ" aria-label="Thu nhỏ">−</button><span class="cvzv" id="${P}ZoomV">100%</span><button class="btn sm" type="button" data-z="1" title="Phóng to" aria-label="Phóng to">+</button><button class="btn sm" type="button" data-z="0" title="Vừa khung">Vừa khung</button></span></h3><div id="${P}Orig" class="cvorigbody"></div></div>
     <div class="cvpane"><h3><span>Bản chuyển đổi – bấm vào để sửa</span><span class="cvtools">${isW ? `<button class="btn sm" type="button" data-cmd="bold" title="Đậm"><b>B</b></button><button class="btn sm" type="button" data-cmd="italic" title="Nghiêng"><i>I</i></button><button class="btn sm" type="button" data-cmd="justifyLeft" title="Căn trái">⇤</button><button class="btn sm" type="button" data-cmd="justifyCenter" title="Căn giữa">↔</button><button class="btn sm" type="button" data-cmd="justifyRight" title="Căn phải">⇥</button><button class="btn sm" type="button" data-cmd="justifyFull" title="Căn đều">☰</button>` : ""}<button class="btn sm orig" type="button" id="${P}Toggle">Xem bản gốc</button></span></h3>
@@ -194,6 +197,9 @@ export function initChuyen(D, mode) {
   ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", (e) => pick(e.dataTransfer.files[0]));
   $(P + "Toggle").addEventListener("click", () => $(P + "Wrap").classList.toggle("showorig"));
+  const setFs = (on) => { $(P + "Work").classList.toggle("fsmode", on); $(P + "Fs").textContent = on ? "✕ Thoát toàn màn hình" : "⛶ Toàn màn hình"; };
+  $(P + "Fs").addEventListener("click", () => setFs(!$(P + "Work").classList.contains("fsmode")));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $(P + "Work").classList.contains("fsmode") && !(document.activeElement && document.activeElement.isContentEditable)) setFs(false); });
   /* phóng to / thu nhỏ bản gốc */
   const ZS = [1, 1.5, 2, 2.5, 3];
   let zi = 0;

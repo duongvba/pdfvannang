@@ -33,8 +33,15 @@ const FONTS = { serif: '"Times New Roman", "Noto Serif", serif', sans: 'Arial, "
 const SIG_LS = "tachpdf_chuky", SEAL_LS = "tachpdf_condau";
 
 const CSS = `
+main:has(#viewSua:not([hidden]) #suWork:not([hidden])){max-width:min(1800px,100%);padding-left:16px;padding-right:16px}
+#suPick.compact .drop{display:none}
+#suPick.compact{padding:10px 16px}
 .suwrap{display:grid;gap:10px}
-.subar{position:sticky;top:0;z-index:6;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;gap:2px;align-items:stretch;overflow-x:auto;scrollbar-width:thin}
+.suwrap.sufs{position:fixed;inset:0;z-index:55;background:var(--paper);padding:8px 10px;overflow:auto;align-content:start}
+.suwrap.sufs .sumain,.suwrap.sufs .suthumbs{height:calc(100vh - 150px)}
+body:has(.suwrap.sufs){overflow:hidden}
+.subar{position:sticky;top:0;z-index:6;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-wrap:wrap;gap:2px;align-items:stretch}
+@media (max-width:900px){.subar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}}
 .subar button.t{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:58px;padding:6px 4px;border:none;background:none;border-radius:9px;color:var(--ink);font:500 11.5px var(--font-body);cursor:pointer;white-space:nowrap}
 .subar button.t:hover{background:var(--paper)}.subar button.t.on{background:#1f2937;color:#fff}
 .subar .sep{width:1px;background:var(--line);margin:4px 4px}
@@ -42,8 +49,8 @@ const CSS = `
 .suprops .sw{width:22px;height:22px;border-radius:50%;border:1px solid #bbb;cursor:pointer;padding:0}.suprops .sw.on{outline:2px solid #1e63d6;outline-offset:2px}
 .suprops select,.suprops input[type=number]{padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:inherit}
 .suprops .bt{min-width:32px;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);cursor:pointer;font:inherit}.suprops .bt.on{background:#1f2937;color:#fff}
-.subody{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px}
-.sumain{height:76vh;overflow:auto;background:#e9ecf1;border-radius:12px;border:1px solid var(--line);padding:16px 0;position:relative}
+.subody{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:10px}
+.sumain{height:calc(100vh - 210px);min-height:420px;overflow:auto;background:#e9ecf1;border-radius:12px;border:1px solid var(--line);padding:16px 0;position:relative}
 [data-theme="dark"] .sumain{background:#2a2f37}
 .supage{position:relative;margin:0 auto 18px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.2)}
 .supage canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -65,7 +72,7 @@ const CSS = `
 .suov.editmode{cursor:text}
 .subatch label{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:14px}
 .supnum{position:absolute;left:-2px;top:-17px;font-size:11px;color:#6b7280}
-.suthumbs{height:76vh;overflow:auto;display:grid;gap:10px;align-content:start;padding:2px}
+.suthumbs{height:calc(100vh - 210px);min-height:420px;overflow:auto;display:grid;gap:10px;align-content:start;padding:2px}
 .suth{position:relative;border:2px solid transparent;border-radius:8px;padding:4px;background:var(--paper);cursor:pointer}
 .suth.cur{border-color:#1e63d6}
 .suth canvas{display:block;width:100%;background:#fff;box-shadow:0 0 0 1px var(--line)}
@@ -155,6 +162,7 @@ export function initSua(D) {
     <button class="t" type="button" id="suUndo" title="Hoàn tác (Ctrl+Z)">${I('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')}<span>Hoàn tác</span></button>
     <button class="t" type="button" id="suRedo" title="Làm lại (Ctrl+Y)">${I('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>')}<span>Làm lại</span></button>
     <span class="sep"></span>
+    <button class="t" type="button" id="suFs" title="Toàn màn hình (Esc để thoát)">${I('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>')}<span>Toàn màn hình</span></button>
     <button class="t" type="button" id="suBatch" title="Áp các chỉnh sửa này cho nhiều file PDF khác">${I('<rect x="7" y="3" width="12" height="15" rx="1.5"/><path d="M4 7v13h11"/><path d="M10 9l2 2 4-4"/>')}<span>Hàng loạt</span></button>
     <button class="t" type="button" id="suSave" style="color:#c0392b" title="Lưu file PDF đã sửa">${I('<path d="M12 4v11m-4-4 4 4 4-4"/><path d="M5 20h14"/>')}<span>Lưu PDF</span></button>
   </div>
@@ -188,7 +196,8 @@ export function initSua(D) {
       $("suName").innerHTML = `${D.esc(f.name)} <span class="sz">· ${pdf.numPages} trang · ${D.fmtMB(f.size)}</span>`;
       $("suWork").hidden = false; fitWidth(); buildAll(); setTool("select");
       status(`Đã mở ${pdf.numPages} trang. Chọn công cụ ở thanh trên rồi thao tác trực tiếp trên trang. Bấm "Lưu PDF" khi xong.`);
-      $("suStatus").textContent = "Đang sửa file này. Muốn sửa file khác, chọn lại ở đây.";
+      $("suPick").classList.add("compact");
+      $("suStatus").innerHTML = `Đang sửa: <b>${D.esc(f.name)}</b> · ${pdf.numPages} trang <button class="btn sm" type="button" id="suOther" style="margin-left:8px">Mở file khác</button>`;
       $("suWork").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) { console.error(e); status("Không mở được file PDF: " + (e.message || e), true); }
   }
@@ -200,6 +209,14 @@ export function initSua(D) {
   ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", (e) => pick(e.dataTransfer.files[0]));
   window.addEventListener("beforeunload", (e) => { if (st.dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  $("suStatus").addEventListener("click", (e) => { if (e.target.id === "suOther") $("suInput").click(); });
+  function setFs(on) {
+    $("suWork").classList.toggle("sufs", on);
+    $("suFs").querySelector("span").textContent = on ? "Thu nhỏ" : "Toàn màn hình";
+    const keep = st.zoom; fitWidth(); if (Math.abs(keep - st.zoom) > 0.01) buildAll(); else renderProps();
+  }
+  $("suFs").addEventListener("click", () => setFs(!$("suWork").classList.contains("sufs")));
 
   /* ---------- trạng thái, hoàn tác ---------- */
   const snap = () => JSON.stringify(st.pages);
@@ -272,7 +289,7 @@ export function initSua(D) {
   /* ---------- phóng to ---------- */
   function fitWidth() {
     const W = $("suMain").clientWidth - 40, mx = Math.max(...st.pages.map((p) => vdim(p)[0]), 100);
-    st.zoom = Math.max(0.3, Math.min(2.5, W / mx));
+    st.zoom = Math.max(0.3, Math.min(1.6, W / mx));   // màn hình rộng: không phóng quá to
   }
   function setZoom(z) {
     const m = $("suMain"), fy = m.scrollTop / Math.max(1, m.scrollHeight);
@@ -529,7 +546,7 @@ export function initSua(D) {
     const o = selObj();
     if (o && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); delSel(); }
     else if (o && /^Arrow/.test(e.key)) { e.preventDefault(); commit(); const d = e.shiftKey ? 10 : 1; moveObj(o, e.key === "ArrowLeft" ? -d : e.key === "ArrowRight" ? d : 0, e.key === "ArrowUp" ? -d : e.key === "ArrowDown" ? d : 0); redrawObj(st.sel.pi, o); }
-    else if (e.key === "Escape") { select(null); setTool("select"); }
+    else if (e.key === "Escape") { if (!st.sel && $("suWork").classList.contains("sufs")) setFs(false); select(null); setTool("select"); }
   });
 
 
