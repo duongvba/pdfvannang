@@ -109,7 +109,21 @@ function isLeaderJunk(w) {
   if (!t) return false;
   if (LEADER.test(t)) return true;
   // dòng chấm mục lục bị đọc thành "nnneeeenrnrr..."
-  return t.length >= 6 && /^[.·…,:;'`\-–—~_nrmeuctwvsGC]+$/.test(t) && (/[rn]{4}|(.)\1\1\1|[.]{5,}/.test(t));
+  return t.length >= 6 && /^[.·…,:;'`\-–—~_nrmeuctwvsGC]+$/.test(t) && (/[rn]{4}|(.)\1\1\1|[.]{5,}/.test(t))
+    || /^[A-Za-z€]{16,}$/.test(t.replace(/[.,:;'`\-–—~_]/g, ""));   // chuỗi chữ Latin rất dài liền không dấu: rác của dòng chấm
+
+}
+/* sửa lỗi đọc nhầm hay gặp: chữ "v" đầu từ bị đọc thành u/o (uề -> về), số 5 thành S (5artre) */
+const V_WORDS = "về và với vẫn văn vấn việc viết vậy vào vẻ vừa vợ vai vẽ vật vị vì ví vùng vượt vững vui vô vốn vòng vẹn vụ vực vây vận vấp vết vệ viên viện vinh vĩnh võ vua vương vườn vay vắng vắt vần vẫy vĩ vỡ vội vốn vọng vọng vớ vờ vở vỡ vợt vú vũ vụn vườn vướng vừng vững vị vịnh vì vĩ vô vổ vỏ vốc vội vơ vấn vật vẻ vế vệt".split(" ");
+const U_FIX = new Map(), O_OK = new Set("oà oai oái oan oán oản oang oanh oát oi oí ói om on ong oằn oe oé oẹ".split(" ")), U_OK = new Set("uốn uống uổng uất uẩn uế uể ủ ú ù ụ uy ui um un ung út úp ụp uôm ùa úa".split(" "));
+for (const v of V_WORDS) { if (!U_OK.has("u" + v.slice(1))) U_FIX.set("u" + v.slice(1), v); if (!O_OK.has("o" + v.slice(1))) U_FIX.set("o" + v.slice(1), v); }
+function fixWord(s) {
+  const m = s.match(/^([“"(‘']?)([\p{L}]+)([^\p{L}]*)$/u);
+  if (m) {
+    const low = m[2].toLowerCase(), v = m[2].length > 1 && m[2] === m[2].toUpperCase() ? null : U_FIX.get(low);   // bỏ qua chữ IN HOA (tiêu đề)
+    if (v) return m[1] + (m[2][0] === m[2][0].toUpperCase() && m[2][0] !== m[2][0].toLowerCase() ? v[0].toUpperCase() + v.slice(1) : v) + m[3];
+  }
+  return s.replace(/(^|[“"(])5(?=\p{Ll}{2,})/u, "$1S");
 }
 function cleanWords(words) {
   const out = [];
@@ -120,13 +134,16 @@ function cleanWords(words) {
       if (last && last.lead) { last.x1 = w.x1; if (num) last.num = num; continue; }
       out.push({ ...w, s: "", lead: true, num }); continue;
     }
+    // rác dòng chấm dính sau chữ: "HẰN:-ssssssesitsiisse..."
+    const g = s.match(/^(.*?\p{L}[^A-Za-z€]*?)([-:.~_]*[A-Za-z€]{16,}.*)$/u);
+    if (g && (/^[-:.~_]/.test(g[2]) || !/[A-Za-z]$/.test(g[1]))) { out.push({ ...w, s: fixWord(g[1].replace(/[-:.~_]+$/, "")) }); out.push({ ...w, s: "", lead: true, num: (g[2].match(/\d+$/) || [""])[0] }); continue; }
     // dấu chấm dẫn dính vào cuối từ: "người.........--"
     const m = s.match(/^(.*?[\p{L}\p{N})])([.·…\-–~_]{4,}.*)$/u);
     if (m && isLeaderJunk(m[2].replace(/^[.·…]+/, "...") )) { out.push({ ...w, s: m[1] }); out.push({ ...w, s: "", lead: true, num: (m[2].match(/\d+$/) || [""])[0] }); continue; }
     if (w.conf < 30 && !/[\p{L}\p{N}]{2,}/u.test(s)) continue;            // mảnh rác không chắc chắn
     // số 0 lẫn trong chữ in hoa: SIM0NE -> SIMONE, Đ0ẠN -> ĐOẠN
     if (/\p{L}/u.test(s) && /0/.test(s) && !/\d{2,}/.test(s.replace(/0(?=\p{L})|(?<=\p{L})0/gu, ""))) s = s.replace(/(?<=\p{Lu})0|0(?=\p{Lu})/gu, "O").replace(/(?<=\p{Ll})0|0(?=\p{Ll})/gu, "o");
-    out.push({ ...w, s });
+    out.push({ ...w, s: fixWord(s) });
   }
   return out.map((w) => (w.lead ? { ...w, s: "........" + (w.num ? " " + w.num : "") } : w));
 }
@@ -259,7 +276,7 @@ export function toFlowModel(pages, { pageMarks = true } = {}) {
   for (const p of pages) for (const l of [p.lines[0], p.lines[1], p.lines[p.lines.length - 1]]) if (l) { const k = norm(l.segs.map((s) => s.text).join(" ")); cnt.set(k, (cnt.get(k) || 0) + 1); }
   const blocks = [], P = (text, o = {}) => ({ type: "p", align: o.align || "both", first: o.first || 0, left: 0, before: o.before || 0, runs: [{ text, bold: !!o.bold, italic: false, size: o.size || 13 }] });
   for (const pg of pages) {
-    if (pageMarks) blocks.push({ ...P(`[Trang ${pg.n}${pg.part ? (pg.part === 1 ? " – trái" : " – phải") : ""}]`, { align: "left", size: 9, before: blocks.length ? 10 : 0 }), mark: true });
+    if (pageMarks) blocks.push({ ...P(`[Trang ${pg.n}${pg.part ? (pg.part === 1 ? " – trái" : " – phải") : ""}]`, { align: "left", size: 9, before: blocks.length ? 10 : 0 }), mark: pg.n });
     let lines = pg.lines.filter((l, i) => {
       const t = l.segs.map((s) => s.text).join(" ").trim();
       if (!t) return false;

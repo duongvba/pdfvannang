@@ -602,7 +602,7 @@ body.modal-open { overflow: hidden; }
   <section class="panel" aria-label="Nén PDF">
     <div class="drop" id="dropNen" tabindex="0" role="button" aria-describedby="dropNenHint">
       <strong>Kéo thả file PDF cần nén vào đây hoặc bấm để chọn</strong>
-      <small id="dropNenHint">Hợp nhất với file scan (tài liệu, hợp đồng, hồ sơ). Trang PDF dạng chữ được giữ nguyên. <b>File dưới 20 MB: miễn phí.</b></small>
+      <small id="dropNenHint">Hợp nhất với file scan (tài liệu, hợp đồng, hồ sơ). Trang PDF dạng chữ được giữ nguyên. <b>File dưới <span id="nenFreeMB">50</span> MB: miễn phí.</b></small>
       <span class="file" id="nenFileName"></span>
       <input type="file" id="nenInput" accept="application/pdf,.pdf" hidden>
     </div>
@@ -1030,7 +1030,9 @@ async function getOcrWorkers() {
   for (let k = 0; k < n; k++) {
     setStatus(`Đang chuẩn bị bộ đọc file scan (${k + 1}/${n})… lần đầu có thể mất 10–30 giây.`);
     ws.push(await Promise.race([
-      Tesseract.createWorker("vie", 1),
+      // dữ liệu tiếng Việt tự lưu trong app (bản "fast": đọc sách scan chuẩn hơn, nhẹ hơn), lỗi thì dùng bản trên CDN
+      Tesseract.createWorker("vie", 1, { langPath: new URL("./tessdata/", location.href).href, gzip: true, cachePath: "vie_fast" })
+        .catch(() => Tesseract.createWorker("vie", 1)),
       new Promise((_, rej) => setTimeout(() => rej(new Error(
         "Không tải được bộ đọc file scan (quá 45 giây). Kiểm tra kết nối mạng rồi thử lại")), 45000)),
     ]));
@@ -1266,7 +1268,7 @@ $("btnRemoveLic").addEventListener("click", () => {
 });
 /* ---------- lượt dùng thử: một chỗ cho mọi công cụ ---------- */
 const FREE = { hd: FREE_QUOTA, xml: 100, nhan: 100, dong: 50, che: 10, sosanh: 10, nen: 10, tron: 50, word: 30, excel: 30, matkhau: 50, ghep: -1, chup: -1, tachtrang: -1, anh: -1, free: -1 };   // -1 = miễn phí
-const NEN_FREE_MB = 20;   // nén file nhỏ hơn mức này: miễn phí     // khi chưa nối máy chủ
+const NEN_FREE_MB = 50;   // nén file nhỏ hơn mức này: miễn phí     // khi chưa nối máy chủ
 const LOCAL_KEY = { hd: LS.used, nen: "tachpdf_nen", nhan: "tachpdf_t_nhan", che: "tachpdf_t_che", sosanh: "tachpdf_t_sosanh", chup: "tachpdf_t_chup", xml: "tachpdf_t_xml", ghep: "tachpdf_t_ghep", dong: "tachpdf_t_dong", tron: "tachpdf_t_tron", word: "tachpdf_t_word", excel: "tachpdf_t_excel", tachtrang: "tachpdf_t_tt", anh: "tachpdf_t_anh" };
 const localUsed = (k) => parseInt(lsGet(LOCAL_KEY[k]) || "0", 10) || 0;
 function proActive() { return (ALLOW_OFFLINE_KEY && lic.ok) || (cloud.CLOUD && cloud.isPro()); }
@@ -1884,7 +1886,11 @@ async function pickNen(f) {
   nen.file = f; nen.bytes = new Uint8Array(await f.arrayBuffer()); nen.out = null; nen.res = null;
   $("nenFileName").innerHTML = `${esc(f.name)} <span class="sz">· ${fmtMB(f.size)}</span>`;
   $("nenResult").hidden = true; $("nenBar").style.width = "0%";
-  nenStatus("Đã chọn file. Chọn kiểu nén, dung lượng tối đa rồi bấm \"Nén PDF\".");
+  const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const free = f.size <= NEN_FREE_MB * 1048576 ? ` File dưới ${NEN_FREE_MB} MB: nén miễn phí.` : "";
+  nenStatus(mobile && f.size > 200 * 1048576
+    ? `File lớn (${fmtMB(f.size)}): điện thoại có thể thiếu bộ nhớ, nên nén trên máy tính cho nhanh và ổn định. Vẫn muốn nén thì bấm "Nén PDF".`
+    : "Đã chọn file. Chọn kiểu nén, dung lượng tối đa rồi bấm \"Nén PDF\"." + free, mobile && f.size > 200 * 1048576);
   nenLock(false);
 }
 const dropNen = $("dropNen");

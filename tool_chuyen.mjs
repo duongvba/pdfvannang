@@ -8,7 +8,14 @@ const CSS = `
 @media (max-width: 900px) { .cvwrap { grid-template-columns: 1fr; } .cvorig { display: none; } .cvwrap.showorig .cvorig { display: block; } }
 .cvpane { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); overflow: auto; max-height: 82vh; }
 .cvpane h3 { position: sticky; top: 0; z-index: 2; margin: 0; padding: 8px 12px; font: 700 13px var(--font-body); background: var(--sheet); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.cvorig img { display: block; width: calc(100% - 24px); margin: 12px auto; box-shadow: 0 1px 4px rgba(0,0,0,.18); background: #fff; }
+.cvorig img { display: block; width: calc((100% - 24px) * var(--cvz, 1)); max-width: none; margin: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.18); background: #fff; cursor: zoom-in; }
+.cvorig[data-z="1"] img { margin: 12px auto; }
+.cvorig.zoomed img { cursor: zoom-out; }
+.cvorig h3 { left: 0; }
+.cvzv { min-width: 44px; text-align: center; font-weight: 600; font-size: 12.5px; align-self: center; }
+.cvdoc p.pgmark { color: #8a8f99; cursor: pointer; user-select: none; }
+.cvdoc p.pgmark:hover { color: #1e63d6; text-decoration: underline; }
+.cvorig img.flash { outline: 3px solid #1e63d6; }
 .cvdoc { margin: 12px; padding: 36px 34px; background: #fff; color: #111; box-shadow: 0 1px 4px rgba(0,0,0,.18); font-family: "Times New Roman", "Noto Serif", serif; font-size: 13pt; line-height: 1.32; outline: none; min-height: 400px; }
 .cvdoc p { margin: 0; white-space: pre-wrap; tab-size: 4; }
 .cvdoc table { border-collapse: collapse; width: 100%; min-width: 0 !important; table-layout: fixed; margin: 4px 0; }
@@ -42,7 +49,7 @@ function runsHtml(runs) {
 }
 function paraHtml(p) {
   const al = p.align === "both" ? "justify" : p.align;
-  return `<p style="text-align:${al};margin:${Math.round(p.before || 0)}pt 0 0 ${Math.round(p.left || 0)}pt;text-indent:${Math.round(p.first || 0)}pt">${runsHtml(p.runs) || "<br>"}</p>`;
+  return `<p${p.mark ? ` class="pgmark" data-pg="${p.mark}" title="Bấm để xem trang ${p.mark} của bản gốc"` : ""} style="text-align:${al};margin:${Math.round(p.before || 0)}pt 0 0 ${Math.round(p.left || 0)}pt;text-indent:${Math.round(p.first || 0)}pt">${runsHtml(p.runs) || "<br>"}</p>`;
 }
 function modelHtml(m) {
   return m.blocks.map((b) => {
@@ -143,7 +150,7 @@ export function initChuyen(D, mode) {
     <span class="file" id="${P}Name"></span>
     <input type="file" id="${P}Input" accept="application/pdf,.pdf" hidden>
   </div>
-  ${isW ? `<div class="optrow" id="${P}ModeRow"><label><input type="radio" name="${P}Mode" value="layout" checked> <b>Giữ bố cục</b> – văn bản hành chính, hợp đồng, bảng biểu</label><label><input type="radio" name="${P}Mode" value="flow"> <b>Văn bản liền mạch</b> – sách, tài liệu scan (để đọc, trích dẫn, đưa cho AI)</label><label id="${P}MarkL"><input type="checkbox" id="${P}Mark" checked> Ghi số trang [Trang n] để tra lại bản gốc</label></div>` : ""}
+  ${isW ? `<div class="optrow" id="${P}ModeRow"><label><input type="radio" name="${P}Mode" value="layout" checked> <b>Giữ bố cục</b> – văn bản hành chính, hợp đồng, bảng biểu</label><label><input type="radio" name="${P}Mode" value="flow"> <b>Văn bản liền mạch</b> – sách, tài liệu scan</label><label id="${P}MarkL"><input type="checkbox" id="${P}Mark" checked> Ghi số trang [Trang n] để tra lại bản gốc</label></div>` : ""}
   ${isW ? "" : `<div class="optrow"><label><input type="radio" name="${P}Merge" value="1" checked> Gộp các trang vào 1 sheet (bỏ dòng tiêu đề lặp lại)</label><label><input type="radio" name="${P}Merge" value="0"> Mỗi trang 1 sheet</label></div>`}
   <div class="actions">
     <button class="btn primary" id="${P}Run" type="button" disabled>Chuyển đổi</button>
@@ -154,7 +161,7 @@ export function initChuyen(D, mode) {
 </section>
 <section id="${P}Work" hidden>
   <div class="cvwrap" id="${P}Wrap">
-    <div class="cvpane cvorig"><h3>Bản gốc</h3><div id="${P}Orig"></div></div>
+    <div class="cvpane cvorig"><h3><span>Bản gốc</span><span class="cvtools"><button class="btn sm" type="button" data-z="-1" title="Thu nhỏ" aria-label="Thu nhỏ">−</button><span class="cvzv" id="${P}ZoomV">100%</span><button class="btn sm" type="button" data-z="1" title="Phóng to" aria-label="Phóng to">+</button><button class="btn sm" type="button" data-z="0" title="Vừa khung">Vừa khung</button></span></h3><div id="${P}Orig" class="cvorigbody"></div></div>
     <div class="cvpane"><h3><span>Bản chuyển đổi – bấm vào để sửa</span><span class="cvtools">${isW ? `<button class="btn sm" type="button" data-cmd="bold" title="Đậm"><b>B</b></button><button class="btn sm" type="button" data-cmd="italic" title="Nghiêng"><i>I</i></button><button class="btn sm" type="button" data-cmd="justifyLeft" title="Căn trái">⇤</button><button class="btn sm" type="button" data-cmd="justifyCenter" title="Căn giữa">↔</button><button class="btn sm" type="button" data-cmd="justifyRight" title="Căn phải">⇥</button><button class="btn sm" type="button" data-cmd="justifyFull" title="Căn đều">☰</button>` : ""}<button class="btn sm orig" type="button" id="${P}Toggle">Xem bản gốc</button></span></h3>
       <div id="${P}Out"></div></div>
   </div>
@@ -187,17 +194,46 @@ export function initChuyen(D, mode) {
   ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", (e) => pick(e.dataTransfer.files[0]));
   $(P + "Toggle").addEventListener("click", () => $(P + "Wrap").classList.toggle("showorig"));
+  /* phóng to / thu nhỏ bản gốc */
+  const ZS = [1, 1.5, 2, 2.5, 3];
+  let zi = 0;
+  const pane = () => $(P + "Orig").closest(".cvorig");
+  function setZoom(i, anchor) {
+    const box = pane(), old = ZS[zi];
+    zi = Math.max(0, Math.min(ZS.length - 1, i));
+    const z = ZS[zi], fx = anchor ? anchor.fx : 0.5, fy = anchor ? anchor.fy : (box.scrollTop + box.clientHeight / 2) / Math.max(1, box.scrollHeight);
+    box.style.setProperty("--cvz", z); box.dataset.z = z; box.classList.toggle("zoomed", z > 1);
+    $(P + "ZoomV").textContent = Math.round(z * 100) + "%";
+    requestAnimationFrame(() => { box.scrollTop = fy * box.scrollHeight - box.clientHeight / 2; box.scrollLeft = fx * box.scrollWidth - box.clientWidth / 2; });
+    return old;
+  }
+  pane().dataset.z = 1;
+  pane().querySelector("h3").addEventListener("click", (e) => { const b = e.target.closest("[data-z]"); if (!b) return; const d = +b.dataset.z; setZoom(d ? zi + d : 0); });
+  $(P + "Orig").addEventListener("click", (e) => {
+    const im = e.target.closest("img"); if (!im) return;
+    const box = pane(), r = box.getBoundingClientRect();
+    const fx = (e.clientX - r.left + box.scrollLeft) / box.scrollWidth, fy = (e.clientY - r.top + box.scrollTop) / box.scrollHeight;
+    setZoom(zi ? 0 : 2, { fx, fy });                      // bấm vào trang: phóng 200%, bấm lần nữa: về vừa khung
+  });
+  /* bấm [Trang n] bên bản chuyển đổi -> cuộn bản gốc tới trang đó */
+  $(P + "Out").addEventListener("click", (e) => {
+    const m = e.target.closest(".pgmark"); if (!m) return;
+    const im = $(P + "Orig").querySelector(`img[data-n="${m.dataset.pg}"]`); if (!im) return;
+    $(P + "Wrap").classList.add("showorig");
+    const box = pane(); box.scrollTop += im.getBoundingClientRect().top - box.getBoundingClientRect().top - 50;
+    im.classList.add("flash"); setTimeout(() => im.classList.remove("flash"), 1200);
+  });
   $(V).querySelectorAll("[data-cmd]").forEach((b) => b.addEventListener("mousedown", (e) => { e.preventDefault(); document.execCommand(b.dataset.cmd, false); }));
 
   async function renderOrig(limit) {
     const box = $(P + "Orig"); box.innerHTML = "";
     const tk = D.pdfjsLib.getDocument({ data: st.bytes.slice() }), pdf = await tk.promise;
     for (let n = 1; n <= Math.min(pdf.numPages, limit); n++) {
-      const page = await pdf.getPage(n), v = page.getViewport({ scale: 1.6 }), c = document.createElement("canvas");
+      const page = await pdf.getPage(n), b0 = page.getViewport({ scale: 1 }), v = page.getViewport({ scale: Math.min(2.6, 2600 / Math.max(b0.width, b0.height)) }), c = document.createElement("canvas");   // đủ nét để phóng to 250%
       c.width = Math.round(v.width); c.height = Math.round(v.height);
       const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
       await page.render({ canvasContext: x, viewport: v }).promise;
-      const im = document.createElement("img"); im.alt = "Trang " + n; im.src = c.toDataURL("image/jpeg", 0.8); c.width = c.height = 0; box.appendChild(im);
+      const im = document.createElement("img"); im.alt = "Trang " + n; im.dataset.n = n; im.src = c.toDataURL("image/jpeg", 0.8); c.width = c.height = 0; box.appendChild(im);
     }
     tk.destroy();
   }
