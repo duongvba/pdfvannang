@@ -73,7 +73,7 @@ function toGrayLevels(data, n) {
     const v = (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
     g[j] = v; hist[g[j]]++;
   }
-  const lo = pct(hist, n, 0.005), hi = pct(hist, n, 0.92);   // nền giấy chiếm phần lớn -> đẩy về trắng
+  const hi = pct(hist, n, 0.92), lo = Math.min(pct(hist, n, 0.005), Math.max(0, hi - 30));   // trang gần như trắng trơn không bị đảo thành đen   // nền giấy chiếm phần lớn -> đẩy về trắng
   const span = Math.max(30, hi - lo);
   const lut = new Uint8ClampedArray(256);
   for (let v = 0; v < 256; v++) {

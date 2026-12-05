@@ -695,7 +695,10 @@ body.modal-open { overflow: hidden; }
 <script src="./pdf-lib.min.js"></script>
 <script src="./jszip.min.js"></script>
 <script type="module">
-import * as pdfjsLib from "./pdf.min.mjs";
+import * as pdfjsRaw from "./pdf.min.mjs";
+/* bộ giải mã ảnh scan JBIG2 / CCITT / JPEG2000 (wasm) – thiếu thì trang scan đen trắng hiện trắng trơn */
+const PDF_WASM = new URL("./wasm/", import.meta.url).href;
+const pdfjsLib = Object.assign(Object.create(null), pdfjsRaw, { getDocument: (src) => pdfjsRaw.getDocument({ wasmUrl: PDF_WASM, ...src }) });
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("./pdf.worker.min.mjs", import.meta.url).href;
 import { parseInvoice as parseRaw, fold } from "./parser.mjs";
 import { buildXlsx } from "./xlsx.mjs";
@@ -1651,7 +1654,7 @@ const VIEWS = {
   xml: { el: "viewXml", hash: "#hoa-don-xml", name: "Đọc hóa đơn XML", desc: "Đọc hàng loạt XML: bảng kê Excel, mã tra cứu, link tra cứu từng hóa đơn.", isNew: true, title: 'Đọc hóa đơn XML <span>ra bảng kê Excel</span>', sub: "Thả hàng loạt file XML, file ZIP hoặc cả thư mục. Ra bảng kê, mã tra cứu, đơn vị phát hành, link tra cứu, chi tiết hàng hóa, phát hiện hóa đơn trùng và số liệu lệch." },
   nhan: { el: "viewNhan", hash: "#tach-theo-nhan", name: "Tách theo nhãn", desc: "Tách phiếu lương, giấy báo… đặt tên theo họ tên, mã nhân viên.", title: 'Tách PDF <span>theo nhãn tự chọn</span>', sub: "Tách phiếu lương, giấy báo, chứng chỉ… thành từng file, đặt tên theo thông tin bạn chọn (họ tên, mã nhân viên…)." },
   ghep: { el: "viewGhep", hash: "#ghep-sap-xep", name: "Ghép & sắp xếp trang", desc: "Ghép nhiều PDF và ảnh, kéo thả đổi thứ tự, xoay, xóa trang.", isNew: true, title: 'Ghép & sắp xếp <span>trang PDF</span>', sub: "Thêm nhiều file PDF hoặc ảnh, kéo thả để sắp xếp, xoay hoặc xóa từng trang, rồi xuất ra một file PDF." },
-  dong: { el: "viewDong", hash: "#dong-dau", name: "Đóng dấu hàng loạt", desc: "Đóng dấu ĐÃ THANH TOÁN, con dấu, chữ ký, số trang cho nhiều file.", isNew: true, title: 'Đóng dấu <span>hàng loạt</span>', sub: 'Chèn dấu chữ ("ĐÃ THANH TOÁN", "BẢN SAO"…), ảnh con dấu, chữ ký, logo hoặc số trang cho nhiều file PDF cùng lúc.' },
+  dong: { el: "viewDong", hash: "#dong-dau", name: "Đóng dấu hàng loạt", desc: "Đóng dấu ĐÃ THANH TOÁN, dấu giáp lai, dấu treo, chữ ký, số trang cho nhiều file.", isNew: true, title: 'Đóng dấu <span>hàng loạt</span>', sub: 'Chèn dấu chữ ("ĐÃ THANH TOÁN", "BẢN SAO"…), con dấu công ty (giáp lai, dấu treo, dấu trang cuối), chữ ký, logo hoặc số trang cho nhiều file PDF cùng lúc.' },
   tachtrang: { el: "viewTachTrang", hash: "#tach-trang", name: "Tách PDF theo trang", desc: "Mỗi trang 1 file, cứ N trang 1 file, hoặc theo khoảng trang.", isNew: true, title: 'Tách PDF <span>theo trang</span>', sub: 'Tách mỗi trang thành 1 file, cứ N trang 1 file, theo khoảng "1-3, 4-10", hoặc trích vài trang ra file mới.' },
   anh: { el: "viewAnh", hash: "#pdf-sang-anh", name: "PDF sang ảnh", desc: "Đổi trang PDF thành ảnh JPG/PNG để gửi Zalo, dán vào slide.", isNew: true, title: 'PDF sang ảnh <span>JPG, PNG</span>', sub: "Đổi từng trang thành ảnh, hoặc ghép cả file thành một ảnh dài để gửi Zalo, dán vào slide, Word." },
   word: { el: "viewWord", hash: "#pdf-sang-word", name: "PDF sang Word", desc: "Chuyển công văn, hợp đồng thành file Word sửa được, giữ căn lề, bảng biểu.", isNew: true, title: 'PDF sang Word <span>sửa trước khi tải</span>', sub: "Đặt bản gốc và bản chuyển đổi cạnh nhau, sửa chữ ngay trên trang, rồi tải file Word (.docx). Đọc được cả file scan." },
@@ -2004,7 +2007,7 @@ const SAMPLES = {
   xml: { after: "xmDrop", inputs: [["xmInput", ["mau/HoaDon_XML_TraCuu_mau.zip"]]] },
   nhan: { after: "nhDrop", inputs: [["nhInput", ["mau/PhieuLuong_mau.pdf"]]] },
   ghep: { after: "gpDrop", inputs: [["gpInput", ["mau/HopDong_ban_cu.pdf", "mau/Anh_chup_hop_dong.jpg"]]] },
-  dong: { after: "dgDrop", inputs: [["dgInput", ["mau/HoaDon_mau_10HD.pdf"]]] },
+  dong: { after: "dgDrop", inputs: [["dgInput", ["mau/HopDong_mau_4trang.pdf"]]] },
   nen: { after: "dropNen", inputs: [["nenInput", ["mau/Scan_mau_3trang.pdf"]]] },
   chup: { after: "cpDrop", up: true, inputs: [["cpInput", ["mau/Anh_chup_hop_dong.jpg", "mau/Anh_chup_so_yeu_ly_lich.jpg"]]] },
   che: { after: "chDrop", inputs: [["chInput", ["mau/HoSo_NhanSu_mau.pdf"]]] },

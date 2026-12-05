@@ -21,6 +21,7 @@ const HTML = `
         <label><input type="radio" name="dgType" value="text" checked><span>Dấu chữ</span></label>
         <label><input type="radio" name="dgType" value="image"><span>Ảnh dấu / chữ ký</span></label>
         <label><input type="radio" name="dgType" value="num"><span>Số trang</span></label>
+        <label><input type="radio" name="dgType" value="seal"><span>Con dấu cty</span></label>
       </div>
       <div data-for="text" class="dgsec">
         <div class="lblgrid"><label for="dgText">Nội dung</label><input type="text" id="dgText" value="ĐÃ THANH TOÁN" spellcheck="false"></div>
@@ -38,15 +39,38 @@ const HTML = `
           <select id="dgNumFmt"><option value="Trang {n}/{N}">Trang 1/5</option><option value="Trang {n}">Trang 1</option><option value="{n}/{N}">1/5</option><option value="- {n} -">- 1 -</option><option value="{n}">1</option></select></div>
         <div class="lblgrid"><label for="dgStart">Bắt đầu từ số</label><input type="number" id="dgStart" value="1" min="0" max="9999"></div>
       </div>
+      <div data-for="seal" class="dgsec" hidden>
+        <div class="lblgrid"><label for="dgSealImg">Ảnh con dấu</label><input type="file" id="dgSealImg" accept="image/png,image/jpeg,image/webp"></div>
+        <div class="note" id="dgSealInfo">Chụp/scan con dấu đỏ trên giấy trắng, công cụ tự xóa nền. <a href="#" id="dgSealDemo">Dùng con dấu mẫu để thử</a></div>
+        <label class="note"><input type="checkbox" id="dgSealKeep" checked> Nhớ con dấu trên máy này cho lần sau (không gửi đi đâu)</label>
+        <div class="lblgrid"><label>Mẫu nhanh</label><div class="chips" id="dgSealPre">
+          <button class="chip" type="button" data-m="hd">Hợp đồng: giáp lai + trang cuối</button>
+          <button class="chip" type="button" data-m="tb">Thông báo: dấu treo + trang cuối</button>
+          <button class="chip" type="button" data-m="gl">Chỉ giáp lai</button></div></div>
+        <div class="sealbox">
+          <label class="sealhd"><input type="checkbox" id="dgGl" checked> <b>Dấu giáp lai</b> <small>cắt dấu chia đều ở mép các trang</small></label>
+          <div class="sealsub" id="dgGlOpt">
+            <div class="lblgrid"><label for="dgGlSide">Mép</label><select id="dgGlSide"><option value="r">Mép phải</option><option value="l">Mép trái</option></select></div>
+            <div class="lblgrid"><label for="dgGlFrom">Đóng ở</label><select id="dgGlFrom"><option value="all">Tất cả các trang</option><option value="skip1">Bỏ trang đầu</option></select></div>
+            <div class="lblgrid"><label for="dgGlY">Độ cao trên trang</label><input type="range" id="dgGlY" min="8" max="92" value="50"></div>
+            <div class="lblgrid"><label for="dgGlMax">Mỗi dấu trải tối đa</label><select id="dgGlMax"><option value="5">5 trang</option><option value="8">8 trang</option><option value="10" selected>10 trang</option><option value="15">15 trang</option><option value="999">Tất cả (1 dấu)</option></select></div>
+          </div>
+        </div>
+        <div class="sealbox"><label class="sealhd"><input type="checkbox" id="dgMain" checked> <b>Dấu trang cuối</b> <small>chỗ ký tên – chọn "Trang cuối" ở khung xem trước rồi bấm lên trang để đặt</small></label></div>
+        <div class="sealbox"><label class="sealhd"><input type="checkbox" id="dgTreo"> <b>Dấu treo trang đầu</b> <small>chọn "Trang đầu" rồi bấm lên trang để đặt</small></label></div>
+        <div class="lblgrid"><label for="dgSealMm" id="dgSealMmL">Cỡ dấu: 36 mm</label><input type="range" id="dgSealMm" min="20" max="50" value="36"></div>
+      </div>
       <div class="lblgrid" id="dgPosRow"><label>Vị trí</label><div class="posgrid" id="dgPos" role="radiogroup" aria-label="Vị trí dấu"></div></div>
-      <div class="lblgrid"><label for="dgSize">Cỡ</label><input type="range" id="dgSize" min="5" max="80" value="28"></div>
+      <div class="lblgrid" id="dgSizeRow"><label for="dgSize">Cỡ</label><input type="range" id="dgSize" min="5" max="80" value="28"></div>
       <div class="lblgrid"><label for="dgOpa">Độ đậm</label><input type="range" id="dgOpa" min="15" max="100" value="85"></div>
       <div class="lblgrid" id="dgRotRow"><label for="dgRot">Nghiêng</label><input type="range" id="dgRot" min="-45" max="45" value="-12"></div>
-      <div class="lblgrid"><label for="dgPages">Trang áp dụng</label>
+      <div class="lblgrid" id="dgPagesRow"><label for="dgPages">Trang áp dụng</label>
         <select id="dgPages"><option value="all">Tất cả các trang</option><option value="first">Chỉ trang đầu</option><option value="last">Chỉ trang cuối</option><option value="custom">Chọn trang…</option></select></div>
       <div class="lblgrid" id="dgCustomRow" hidden><label for="dgCustom">Các trang</label><input type="text" id="dgCustom" placeholder="VD: 1-3, 5" spellcheck="false"></div>
     </div>
-    <div class="dgprev"><div class="note" id="dgPrevNote">Xem trước trang đầu</div><div class="dgstage"><canvas id="dgCanvas" width="10" height="14"></canvas></div></div>
+    <div class="dgprev"><div class="seg" id="dgPrevSeg" role="radiogroup" aria-label="Trang xem trước" hidden>
+      <label><input type="radio" name="dgPrevPg" value="first"><span>Trang đầu</span></label><label><input type="radio" name="dgPrevPg" value="mid"><span>Trang giữa</span></label><label><input type="radio" name="dgPrevPg" value="last" checked><span>Trang cuối</span></label></div>
+      <div class="note" id="dgPrevNote">Xem trước trang đầu</div><div class="dgstage"><canvas id="dgCanvas" width="10" height="14"></canvas></div></div>
   </div>
   <div class="actions">
     <button class="btn primary" id="dgRun" type="button" disabled>Đóng dấu</button>
@@ -77,6 +101,13 @@ const CSS = `
 .dgstage { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
 .dgstage canvas { display: block; width: 100%; height: auto; }
 input[type="range"] { width: 100%; accent-color: var(--stamp); }
+.sealbox { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--paper); }
+.sealhd { display: flex; gap: 7px; align-items: baseline; flex-wrap: wrap; cursor: pointer; }
+.sealhd small { color: var(--muted); font-size: 12.5px; }
+.sealsub .lblgrid { grid-template-columns: 140px 1fr; margin-top: 6px; }
+.seg:has(input[value="seal"]) { grid-auto-columns: auto; grid-template-columns: repeat(4, 1fr); }
+#dgCanvas.pick { cursor: crosshair; }
+
 `;
 
 /* ---------- vẽ con dấu thành ảnh ---------- */
@@ -151,6 +182,60 @@ function place(pos, pw, ph, w, h) {
   return { x, y: ph - yTop - h };
 }
 
+/* ---------- con dấu công ty: dấu treo, dấu trang cuối, dấu giáp lai ---------- */
+const MM = 72 / 25.4;
+const SEAL_LS = "tachpdf_condau";
+/* cắt dấu thành m lát dọc */
+function sliceCanvas(src, m) {
+  const out = [];
+  for (let j = 0; j < m; j++) {
+    const x0 = Math.round((src.width * j) / m), x1 = Math.round((src.width * (j + 1)) / m);
+    const c = document.createElement("canvas"); c.width = Math.max(1, x1 - x0); c.height = src.height;
+    c.getContext("2d").drawImage(src, x0, 0, c.width, c.height, 0, 0, c.width, c.height); out.push(c);
+  }
+  return out;
+}
+/* chia danh sách trang giáp lai thành các nhóm đều nhau, mỗi nhóm ≤ max trang */
+export function glGroups(list, max) {
+  if (!list.length) return [];
+  const k = Math.ceil(list.length / max), base = Math.floor(list.length / k), extra = list.length % k, out = [];
+  let i = 0; for (let g = 0; g < k; g++) { const m = base + (g < extra ? 1 : 0); out.push(list.slice(i, i + m)); i += m; }
+  return out;
+}
+/* vẽ ảnh lên trang theo toạ độ hiển thị (xử lý trang bị xoay) */
+function drawOn(pg, im, g, opa) {
+  const { width: pw, height: ph } = pg.getSize(), rot = ((pg.getRotation().angle % 360) + 360) % 360;
+  if (!rot) { pg.drawImage(im, { x: g.x, y: g.y, width: g.w, height: g.h, opacity: opa }); return; }
+  const cx = g.x + g.w / 2, cy = g.y + g.h / 2;
+  const [ux, uy] = rot === 90 ? [cy, pw - cx] : rot === 180 ? [pw - cx, ph - cy] : [ph - cy, cx];
+  const r = (rot * Math.PI) / 180;
+  pg.drawImage(im, { x: ux - (g.w / 2) * Math.cos(r) + (g.h / 2) * Math.sin(r), y: uy - (g.w / 2) * Math.sin(r) - (g.h / 2) * Math.cos(r), width: g.w, height: g.h, rotate: PDFLib.degrees(rot), opacity: opa });
+}
+const viewSize = (pg) => { const { width: pw, height: ph } = pg.getSize(), rot = ((pg.getRotation().angle % 360) + 360) % 360; return rot % 180 ? [ph, pw] : [pw, ph]; };
+/* con dấu mẫu (dữ liệu giả) để thử */
+function demoSeal() {
+  const S = 700, c = document.createElement("canvas"); c.width = c.height = S;
+  const x = c.getContext("2d"), red = "#d0202a", R = S / 2;
+  x.strokeStyle = x.fillStyle = red; x.translate(R, R);
+  x.lineWidth = 22; x.beginPath(); x.arc(0, 0, R - 16, 0, 7); x.stroke();
+  x.lineWidth = 7; x.beginPath(); x.arc(0, 0, R - 150, 0, 7); x.stroke();
+  const ring = (t, r, bottom) => {
+    x.save(); x.font = '800 50px "Be Vietnam Pro", Arial, sans-serif'; x.textAlign = "center"; x.textBaseline = "middle";
+    const step = 0.142, span = step * (t.length - 1);
+    for (let i = 0; i < t.length; i++) {
+      x.save();
+      if (!bottom) { x.rotate(-span / 2 + i * step); x.fillText(t[i], 0, -r); } else { x.rotate(span / 2 - i * step); x.fillText(t[i], 0, r); }
+      x.restore();
+    }
+    x.restore();
+  };
+  ring("CÔNG TY TNHH MẪU THỬ A", R - 84, false);
+  ring("MST 0101234567", R - 84, true);
+  x.font = '800 78px "Be Vietnam Pro", Arial, sans-serif'; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("MẪU", 0, -8);
+  x.font = '700 40px "Be Vietnam Pro", Arial, sans-serif'; x.fillText("★ HÀ NỘI ★", 0, 70);
+  return c;
+}
+
 export function initDong(D) {
   const { $, esc } = D;
   const style = document.createElement("style"); style.textContent = CSS; document.head.appendChild(style);
@@ -170,11 +255,72 @@ export function initDong(D) {
 
   const DEF = { text: { pos: "tr", size: 28, rot: -12 }, image: { pos: "br", size: 20, rot: 0 }, num: { pos: "bc", size: 9, rot: 0 } };
   document.querySelectorAll('input[name="dgType"]').forEach((r) => r.addEventListener("change", () => {
-    const t = type();
+    const t = type(), seal = t === "seal";
     document.querySelectorAll(".dgsec").forEach((s) => (s.hidden = s.dataset.for !== t));
-    setPos(DEF[t].pos); $("dgSize").value = DEF[t].size; $("dgRot").value = DEF[t].rot;
-    $("dgRotRow").hidden = t === "num"; syncWm(); changed();
+    ["dgPosRow", "dgSizeRow", "dgRotRow", "dgPagesRow", "dgCustomRow"].forEach((id) => ($(id).hidden = seal));
+    $("dgPrevSeg").hidden = !seal; $("dgCanvas").classList.toggle("pick", seal);
+    if (!seal) {
+      setPos(DEF[t].pos); $("dgSize").value = DEF[t].size; $("dgRot").value = DEF[t].rot;
+      $("dgRotRow").hidden = t === "num"; $("dgCustomRow").hidden = $("dgPages").value !== "custom"; syncWm();
+    } else if (+$("dgOpa").value < 70) $("dgOpa").value = 92;
+    changed();
   }));
+  /* ----- con dấu công ty ----- */
+  st.seal = null; st.mainAt = [0.72, 0.8]; st.treoAt = [0.16, 0.08];
+  try { const sv = JSON.parse(localStorage.getItem(SEAL_LS + "_pos") || "null"); if (sv) { st.mainAt = sv.m || st.mainAt; st.treoAt = sv.t || st.treoAt; } } catch {}
+  const savePos = () => { try { localStorage.setItem(SEAL_LS + "_pos", JSON.stringify({ m: st.mainAt, t: st.treoAt })); } catch {} };
+  const sealInfo = (t) => { $("dgSealInfo").innerHTML = t; };
+  function setSeal(c, note) {
+    st.seal = c; st.slices = new Map();
+    if (c && $("dgSealKeep").checked) { try { localStorage.setItem(SEAL_LS, c.toDataURL("image/png")); } catch {} }
+    sealInfo(note || "✓ Đã có con dấu. Bấm lên trang ở khung xem trước để đặt vị trí."); changed();
+  }
+  try {
+    const u = localStorage.getItem(SEAL_LS);
+    if (u) { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; c.getContext("2d").drawImage(im, 0, 0); st.seal = c; st.slices = new Map(); sealInfo('✓ Đang dùng con dấu đã lưu trên máy này. <a href="#" id="dgSealForget">Xóa con dấu đã lưu</a>'); changed(); }; im.src = u; }
+  } catch {}
+  $("dgSealImg").addEventListener("change", async () => { const f = $("dgSealImg").files[0]; if (f) setSeal(await imageStamp(f, true)); });
+  $("dgSealKeep").addEventListener("change", () => { try { if (!$("dgSealKeep").checked) localStorage.removeItem(SEAL_LS); else if (st.seal) localStorage.setItem(SEAL_LS, st.seal.toDataURL("image/png")); } catch {} });
+  $("dgSealInfo").addEventListener("click", (e) => {
+    if (e.target.id === "dgSealDemo") { e.preventDefault(); const k = $("dgSealKeep").checked; $("dgSealKeep").checked = false; setSeal(demoSeal(), "Đang dùng <b>con dấu mẫu</b> (giả) để thử. Chọn ảnh con dấu thật của bạn ở ô trên."); $("dgSealKeep").checked = k; }
+    if (e.target.id === "dgSealForget") { e.preventDefault(); try { localStorage.removeItem(SEAL_LS); } catch {} st.seal = null; sealInfo('Đã xóa con dấu đã lưu. <a href="#" id="dgSealDemo">Dùng con dấu mẫu để thử</a>'); changed(); }
+  });
+  const syncSeal = () => { $("dgGlOpt").hidden = !$("dgGl").checked; $("dgSealMmL").textContent = `Cỡ dấu: ${$("dgSealMm").value} mm`; };
+  ["dgGl", "dgMain", "dgTreo", "dgGlSide", "dgGlFrom", "dgGlMax"].forEach((id) => $(id).addEventListener("change", () => { syncSeal(); changed(); }));
+  ["dgGlY", "dgSealMm"].forEach((id) => $(id).addEventListener("input", () => { syncSeal(); changed(); }));
+  document.querySelectorAll('input[name="dgPrevPg"]').forEach((r) => r.addEventListener("change", changed));
+  $("dgSealPre").addEventListener("click", (e) => {
+    const b = e.target.closest(".chip"); if (!b) return; const m = b.dataset.m;
+    $("dgGl").checked = m !== "tb"; $("dgMain").checked = m !== "gl"; $("dgTreo").checked = m === "tb";
+    document.querySelector(`input[name="dgPrevPg"][value="${m === "tb" ? "first" : m === "gl" ? "mid" : "last"}"]`).checked = true;
+    syncSeal(); changed();
+  });
+  /* các dấu cần vẽ ở trang i (0-based) của tài liệu n trang; trả về [{c, x, y, w, h}] theo điểm PDF (gốc dưới-trái) */
+  function sealMarks(i, n, pw, ph) {
+    if (!st.seal) return [];
+    const out = [], W = +$("dgSealMm").value * MM, H = (W * st.seal.height) / st.seal.width;
+    const at = ([fx, fy]) => ({ c: st.seal, x: fx * pw - W / 2, y: ph - fy * ph - H / 2, w: W, h: H });
+    if ($("dgTreo").checked && i === 0) out.push(at(st.treoAt));
+    if ($("dgMain").checked && i === n - 1) out.push(at(st.mainAt));
+    if ($("dgGl").checked) {
+      const list = [...Array(n).keys()].filter((k) => !($("dgGlFrom").value === "skip1" && k === 0));
+      for (const grp of glGroups(list, +$("dgGlMax").value)) {
+        const j = grp.indexOf(i); if (j < 0) continue;
+        const m = Math.max(2, grp.length), key = m;
+        if (!st.slices.has(key)) st.slices.set(key, sliceCanvas(st.seal, m));
+        const left = $("dgGlSide").value === "l", sl = st.slices.get(key)[left ? m - 1 - j : j], w = W / m;
+        out.push({ c: sl, key: `g${m}_${left ? m - 1 - j : j}`, x: left ? 0 : pw - w, y: ph - (+$("dgGlY").value / 100) * ph - H / 2, w, h: H });
+      }
+    }
+    return out;
+  }
+  $("dgCanvas").addEventListener("click", (e) => {
+    if (type() !== "seal" || !st.files.length) return;
+    const r = e.currentTarget.getBoundingClientRect(), f = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+    const pg = document.querySelector('input[name="dgPrevPg"]:checked').value;
+    if (pg === "first") { st.treoAt = f; $("dgTreo").checked = true; } else if (pg === "last") { st.mainAt = f; $("dgMain").checked = true; } else return;
+    savePos(); changed();
+  });
   const syncWm = () => { const wm = type() === "text" && $("dgStyle").value === "wm"; $("dgPosRow").hidden = wm; if (wm) { $("dgSize").value = Math.max(+$("dgSize").value, 60); $("dgRot").value = -35; $("dgOpa").value = Math.min(+$("dgOpa").value, 30); } };
   $("dgStyle").addEventListener("change", () => { syncWm(); changed(); });
   $("dgPages").addEventListener("change", () => { $("dgCustomRow").hidden = $("dgPages").value !== "custom"; });
@@ -212,11 +358,23 @@ export function initDong(D) {
     if (!st.files.length) return;
     try {
       if (!st.prevPdf) { st.prevTask = D.pdfjsLib.getDocument({ data: st.files[0].bytes.slice() }); st.prevPdf = await st.prevTask.promise; }
-      const page = await st.prevPdf.getPage(1), base = page.getViewport({ scale: 1 });
+      const N = st.prevPdf.numPages, seal = type() === "seal";
+      const pv = seal ? document.querySelector('input[name="dgPrevPg"]:checked').value : "first";
+      const pi = pv === "last" ? N - 1 : pv === "mid" ? Math.min(N - 1, 1) : 0;
+      const page = await st.prevPdf.getPage(pi + 1), base = page.getViewport({ scale: 1 });
       const scale = Math.min(2, 900 / base.width), vp = page.getViewport({ scale });
       c.width = Math.round(vp.width); c.height = Math.round(vp.height);
       const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
       await page.render({ canvasContext: x, viewport: vp }).promise;
+      if (seal) {
+        const pname = `trang ${pi + 1}/${N}`;
+        if (!st.seal) { $("dgPrevNote").textContent = `Xem trước ${pname} – chọn ảnh con dấu (hoặc dùng con dấu mẫu) để thấy dấu`; return; }
+        const marks = sealMarks(pi, N, base.width, base.height);
+        $("dgPrevNote").textContent = `Xem trước ${pname}` + (pv === "first" ? " – bấm lên trang để đặt dấu treo" : pv === "last" ? " – bấm lên trang để đặt dấu chỗ ký" : "") + (marks.length ? "" : " (trang này không có dấu)");
+        x.globalAlpha = +$("dgOpa").value / 100;
+        for (const m of marks) x.drawImage(m.c, m.x * scale, (base.height - m.y - m.h) * scale, m.w * scale, m.h * scale);
+        x.globalAlpha = 1; return;
+      }
       const sel = pagesOf(st.prevPdf.numPages);
       if (!sel.has(0)) { $("dgPrevNote").textContent = "Xem trước trang đầu (trang này không đóng dấu)"; return; }
       $("dgPrevNote").textContent = "Xem trước trang đầu";
@@ -256,6 +414,7 @@ export function initDong(D) {
 
   $("dgRun").addEventListener("click", async () => {
     if (st.busy || !st.files.length) return;
+    if (type() === "seal") return runSeal();
     if (type() === "image" && !st.img) { status("Hãy chọn ảnh con dấu / chữ ký trước.", true); return; }
     if (type() === "text" && !$("dgText").value.trim()) { status("Hãy nhập nội dung dấu.", true); return; }
     if (!(await D.trialAllow("dong", status))) return;
@@ -278,16 +437,8 @@ export function initDong(D) {
             emb = { s, img: null }; cache.set(key, emb);
           }
           const im = await doc.embedPng(await pngBytes(emb.s));   // mỗi file nhúng lại (không dùng chung giữa các file)
-          const pg = pages[i], { width: pw, height: ph } = pg.getSize(), rot = ((pg.getRotation().angle % 360) + 360) % 360;
-          // trang bị xoay: tính theo khổ đang hiển thị rồi đổi toạ độ
-          const vw = rot % 180 ? ph : pw, vh = rot % 180 ? pw : ph, g = geom(emb.s, vw, vh);
-          if (!rot) pg.drawImage(im, { x: g.x, y: g.y, width: g.w, height: g.h, opacity: opa });
-          else {
-            const cx = g.x + g.w / 2, cy = g.y + g.h / 2;
-            const [ux, uy] = rot === 90 ? [cy, pw - cx] : rot === 180 ? [pw - cx, ph - cy] : [ph - cy, cx];
-            const ang = PDFLib.degrees(rot), r = (rot * Math.PI) / 180;
-            pg.drawImage(im, { x: ux - (g.w / 2) * Math.cos(r) + (g.h / 2) * Math.sin(r), y: uy - (g.w / 2) * Math.sin(r) - (g.h / 2) * Math.cos(r), width: g.w, height: g.h, rotate: ang, opacity: opa });
-          }
+          const pg = pages[i], [vw, vh] = viewSize(pg);
+          drawOn(pg, im, geom(emb.s, vw, vh), opa);
         }
         outs.push({ name: st.files[fi].name.replace(/\.pdf$/i, "") + "_dongdau.pdf", bytes: await doc.save() });
         $("dgBar").style.width = Math.round(((fi + 1) / st.files.length) * 100) + "%";
@@ -305,6 +456,40 @@ export function initDong(D) {
     } catch (e) { console.error(e); status("Lỗi khi đóng dấu: " + (e.message || e), true); }
     lock(false);
   });
+  async function runSeal() {
+    if (!st.seal) { status("Hãy chọn ảnh con dấu trước (hoặc bấm \"Dùng con dấu mẫu để thử\").", true); return; }
+    if (!$("dgGl").checked && !$("dgMain").checked && !$("dgTreo").checked) { status("Hãy tích ít nhất một loại dấu: giáp lai, trang cuối hoặc dấu treo.", true); return; }
+    if (!(await D.trialAllow("dong", status))) return;
+    lock(true); $("dgBar").style.width = "0%";
+    try {
+      const outs = [], opa = +$("dgOpa").value / 100, nFiles = Math.min(st.files.length, D.trialLeft("dong"));
+      const png = new Map(); const pngOf = async (k, c) => { if (!png.has(k)) png.set(k, await pngBytes(c)); return png.get(k); };
+      for (let fi = 0; fi < nFiles; fi++) {
+        status(`Đang đóng dấu file ${fi + 1}/${st.files.length}…`);
+        const doc = await PDFLib.PDFDocument.load(st.files[fi].bytes, { ignoreEncryption: true, updateMetadata: false });
+        const pages = doc.getPages(), n = pages.length, emb = new Map();
+        for (let i = 0; i < n; i++) {
+          const [vw, vh] = viewSize(pages[i]);
+          for (const m of sealMarks(i, n, vw, vh)) {
+            const k = m.key || "seal";
+            if (!emb.has(k)) emb.set(k, await doc.embedPng(await pngOf(k, m.c)));
+            drawOn(pages[i], emb.get(k), m, opa);
+          }
+        }
+        outs.push({ name: st.files[fi].name.replace(/\.pdf$/i, "") + "_dongdau.pdf", bytes: await doc.save() });
+        $("dgBar").style.width = Math.round(((fi + 1) / st.files.length) * 100) + "%";
+      }
+      if (outs.length === 1) { st.out = outs[0].bytes; st.outName = outs[0].name; st.outType = "application/pdf"; }
+      else {
+        const zip = new JSZip(); outs.forEach((o) => zip.file(o.name, o.bytes, { binary: true }));
+        st.out = await zip.generateAsync({ type: "uint8array", compression: "STORE" }); st.outName = "DongDau_" + outs.length + "file.zip"; st.outType = "application/zip"; st.first = outs[0];
+      }
+      D.trialUse("dong", outs.length);
+      const skip = st.files.length - outs.length;
+      status(`Xong: đã đóng dấu ${outs.length} file. Bấm "Xem kết quả" để kiểm tra từng trang hoặc "Tải về".` + (skip ? ` Bản dùng thử chỉ đủ lượt cho ${outs.length} file, ${skip} file còn lại chưa đóng dấu – kích hoạt bản quyền để làm hết.` : ""), skip > 0);
+    } catch (e) { console.error(e); status("Lỗi khi đóng dấu: " + (e.message || e), true); }
+    lock(false);
+  }
   const save = () => st.out && D.offerSave(st.outName, new Blob([st.out], { type: st.outType }));
   $("dgSave").addEventListener("click", save);
   $("dgView").addEventListener("click", () => {
