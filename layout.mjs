@@ -27,28 +27,155 @@ async function textPieces(page) {
   }
   return { w: vp.width, h: vp.height, pieces: out };
 }
-async function ocrPieces(page, worker) {
-  const vp1 = page.getViewport({ scale: 1 }), k = 220 / 72, vp = page.getViewport({ scale: k });
-  const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
-  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
-  await page.render({ canvasContext: x, viewport: vp }).promise;
-  await worker.setParameters({ tessedit_pageseg_mode: "3" });
-  const res = await worker.recognize(c, {}, { text: true, blocks: true });
-  c.width = c.height = 0;
-  const out = [];
-  for (const bl of res.data.blocks || []) for (const p of bl.paragraphs || []) for (const l of p.lines || []) for (const w of l.words || []) {
-    let s = (w.text || "").normalize("NFC").trim().replace(/^[|_]+|[|_]+$/g, ""); if (!s || /^[|_\[\]]+$/.test(s)) continue;   // đường kẻ bảng bị đọc thành | _
-    const bb = w.bbox, size = Math.max(6, ((l.bbox.y1 - l.bbox.y0) / k) * 0.78);
-    out.push({ s, x0: bb.x0 / k, x1: bb.x1 / k, base: l.bbox.y1 / k, size, bold: false, italic: false, ocr: true });
+/* ---------- 1b. Làm sạch ảnh scan: bỏ viền đen/bóng gáy/ngón tay, tách trang đôi, làm rõ chữ ---------- */
+export function cleanScan(src) {
+  const W = src.width, H = src.height, x = src.getContext("2d", { willReadFrequently: true });
+  const id = x.getImageData(0, 0, W, H), d = id.data, g = new Uint8Array(W * H);
+  for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+  // 1) lưới ô 8px: ô tối nối ra mép ảnh = nền đen của máy scan / bóng gáy / tay
+  const B = 8, bw = Math.ceil(W / B), bh = Math.ceil(H / B), mean = new Float32Array(bw * bh);
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
+    let s = 0, n = 0;
+    for (let y = by * B; y < Math.min(H, by * B + B); y++) for (let xx = bx * B; xx < Math.min(W, bx * B + B); xx++) { s += g[y * W + xx]; n++; }
+    mean[by * bw + bx] = s / n;
   }
-  return { w: vp1.width, h: vp1.height, pieces: out };
+  const bg = new Uint8Array(bw * bh), st = [];
+  const dark = (k) => mean[k] < 125;
+  for (let bx = 0; bx < bw; bx++) { st.push(bx, (bh - 1) * bw + bx); }
+  for (let by = 0; by < bh; by++) { st.push(by * bw, by * bw + bw - 1); }
+  while (st.length) {
+    const k = st.pop(); if (bg[k] || !dark(k)) continue; bg[k] = 1;
+    const bx = k % bw, by = (k / bw) | 0;
+    if (bx > 0) st.push(k - 1); if (bx < bw - 1) st.push(k + 1); if (by > 0) st.push(k - bw); if (by < bh - 1) st.push(k + bw);
+  }
+  // nới vùng nền thêm 2 ô để xóa viền xám chuyển tiếp
+  const bg2 = bg.slice();
+  for (let k = 0; k < bg.length; k++) if (bg[k]) { const bx = k % bw, by = (k / bw) | 0;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const X = bx + dx, Y = by + dy; if (X >= 0 && Y >= 0 && X < bw && Y < bh) bg2[Y * bw + X] = 1; } }
+  // 2) khung giấy = các ô không phải nền
+  let x0 = bw, x1 = -1, y0 = bh, y1 = -1;
+  for (let k = 0; k < bg2.length; k++) if (!bg2[k]) { const bx = k % bw, by = (k / bw) | 0; if (bx < x0) x0 = bx; if (bx > x1) x1 = bx; if (by < y0) y0 = by; if (by > y1) y1 = by; }
+  if (x1 < 0) return [{ canvas: src, ox: 0, oy: 0 }];
+  // 3) trang đôi (2 trang sách trên 1 ảnh): chia ở cột ít chữ nhất quanh giữa
+  const regions = [];
+  const pw = x1 - x0 + 1, ph = y1 - y0 + 1;
+  if (pw / ph > 1.18) {
+    const ink = new Float32Array(pw);
+    for (let bx = x0; bx <= x1; bx++) { let c = 0; for (let by = y0; by <= y1; by++) { const k = by * bw + bx; if (bg2[k] || mean[k] < 235) c++; } ink[bx - x0] = c; }
+    let best = -1, bv = Infinity;
+    for (let i = Math.floor(pw * 0.4); i <= Math.ceil(pw * 0.6); i++) {
+      let v = 0; for (let t = -2; t <= 2; t++) v += ink[Math.min(pw - 1, Math.max(0, i + t))];
+      v += Math.abs(i - pw / 2) * 0.02 * ph;   // ưu tiên gần giữa
+      if (v < bv) { bv = v; best = i; }
+    }
+    const m = x0 + (best < 0 ? Math.floor(pw / 2) : best);
+    regions.push([x0, y0, m, y1], [m + 1, y0, x1, y1]);
+  } else regions.push([x0, y0, x1, y1]);
+  // 4) mỗi vùng: chữ đen trên nền trắng (ngưỡng thích nghi theo độ sáng xung quanh)
+  const ii = new Uint32Array((W + 1) * (H + 1));
+  for (let y = 0; y < H; y++) { let row = 0; for (let xx = 0; xx < W; xx++) { row += g[y * W + xx]; ii[(y + 1) * (W + 1) + xx + 1] = ii[y * (W + 1) + xx + 1] + row; } }
+  const R = Math.max(12, Math.round(Math.min(W, H) / 90));
+  // chỉ làm rõ chữ (đen/trắng thích nghi) khi là ảnh xám/màu; ảnh vốn đen trắng thì giữ nguyên để không sinh hạt nhiễu
+  let mid = 0, tot = 0;
+  for (let j = 0; j < g.length; j += 7) { tot++; if (g[j] > 70 && g[j] < 185) mid++; }
+  const binar = globalThis.__BINAR ?? false;   // thử nghiệm: giữ ảnh xám cho kết quả đọc tốt hơn cả với sách scan xám lẫn đen trắng
+  return regions.map(([a, b, c2, e]) => {
+    const X0 = a * B, Y0 = b * B, X1 = Math.min(W, (c2 + 1) * B), Y1 = Math.min(H, (e + 1) * B), w = X1 - X0, h = Y1 - Y0;
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const cx = cv.getContext("2d"), out = cx.createImageData(w, h), o = out.data;
+    for (let y = 0; y < h; y++) {
+      const Y = y + Y0, ya = Math.max(0, Y - R), yb = Math.min(H, Y + R + 1);
+      for (let xx = 0; xx < w; xx++) {
+        const X = xx + X0, k = ((Y / B) | 0) * bw + ((X / B) | 0), p = (y * w + xx) * 4;
+        let v = 255;
+        if (!bg2[k] && !binar) v = g[Y * W + X];
+        else if (!bg2[k]) {
+          const xa = Math.max(0, X - R), xb = Math.min(W, X + R + 1);
+          const sum = ii[yb * (W + 1) + xb] - ii[ya * (W + 1) + xb] - ii[yb * (W + 1) + xa] + ii[ya * (W + 1) + xa];
+          const m = sum / ((yb - ya) * (xb - xa)), gv = g[Y * W + X];
+          v = gv < m * 0.86 && gv < 215 ? 0 : 255;
+        }
+        o[p] = o[p + 1] = o[p + 2] = v; o[p + 3] = 255;
+      }
+    }
+    cx.putImageData(out, 0, 0);
+    return { canvas: cv, ox: X0, oy: Y0 };
+  });
+}
+/* ---------- 1c. Lọc chữ rác của OCR ---------- */
+const LEADER = /^(?=.*[.…·])[.·…,:;'"`\-–—~_=*]{4,}$/;   // dòng chấm (có dấu chấm, ≥4 ký tự); "--" trong câu giữ nguyên
+function isLeaderJunk(w) {
+  const t = w.replace(/\d+$/, "");
+  if (!t) return false;
+  if (LEADER.test(t)) return true;
+  // dòng chấm mục lục bị đọc thành "nnneeeenrnrr..."
+  return t.length >= 6 && /^[.·…,:;'`\-–—~_nrmeuctwvsGC]+$/.test(t) && (/[rn]{4}|(.)\1\1\1|[.]{5,}/.test(t));
+}
+function cleanWords(words) {
+  const out = [];
+  for (const w of words) {
+    let s = w.s;
+    if (isLeaderJunk(s)) {
+      const num = (s.match(/\d+$/) || [""])[0], last = out[out.length - 1];
+      if (last && last.lead) { last.x1 = w.x1; if (num) last.num = num; continue; }
+      out.push({ ...w, s: "", lead: true, num }); continue;
+    }
+    // dấu chấm dẫn dính vào cuối từ: "người.........--"
+    const m = s.match(/^(.*?[\p{L}\p{N})])([.·…\-–~_]{4,}.*)$/u);
+    if (m && isLeaderJunk(m[2].replace(/^[.·…]+/, "...") )) { out.push({ ...w, s: m[1] }); out.push({ ...w, s: "", lead: true, num: (m[2].match(/\d+$/) || [""])[0] }); continue; }
+    if (w.conf < 30 && !/[\p{L}\p{N}]{2,}/u.test(s)) continue;            // mảnh rác không chắc chắn
+    // số 0 lẫn trong chữ in hoa: SIM0NE -> SIMONE, Đ0ẠN -> ĐOẠN
+    if (/\p{L}/u.test(s) && /0/.test(s) && !/\d{2,}/.test(s.replace(/0(?=\p{L})|(?<=\p{L})0/gu, ""))) s = s.replace(/(?<=\p{Lu})0|0(?=\p{Lu})/gu, "O").replace(/(?<=\p{Ll})0|0(?=\p{Ll})/gu, "o");
+    out.push({ ...w, s });
+  }
+  return out.map((w) => (w.lead ? { ...w, s: "........" + (w.num ? " " + w.num : "") } : w));
+}
+async function ocrPieces(page, worker) {
+  const vp1 = page.getViewport({ scale: 1 });
+  // ảnh đủ nét cho chữ nhỏ, nhưng không quá lớn (trang đôi khổ ngang)
+  const k = Math.min(300 / 72, 3400 / Math.max(vp1.width, vp1.height)), vp = page.getViewport({ scale: k });
+  const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const x = c.getContext("2d", { willReadFrequently: true }); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: x, viewport: vp }).promise;
+  let parts;
+  try { parts = cleanScan(c); } catch (e) { console.warn(e); parts = [{ canvas: c, ox: 0, oy: 0 }]; }
+  await worker.setParameters({ tessedit_pageseg_mode: "3" });
+  const res = [];
+  let lid = 0;
+  for (const pt of parts) {
+    const r = await worker.recognize(pt.canvas, {}, { text: true, blocks: true });
+    const lines = [];
+    for (const bl of r.data.blocks || []) for (const p of bl.paragraphs || []) for (const l of p.lines || []) {
+      const ws = [];
+      for (const w of l.words || []) {
+        let s = (w.text || "").normalize("NFC").trim().replace(/^[|_]+|[|_]+$/g, ""); if (!s || /^[|_\[\]]+$/.test(s)) continue;   // đường kẻ bảng bị đọc thành | _
+        const bb = w.bbox;
+        ws.push({ s, x0: bb.x0 / k, x1: bb.x1 / k, conf: w.confidence ?? 90 });
+      }
+      const conf = ws.length ? ws.reduce((a, w) => a + w.conf, 0) / ws.length : 0;
+      if (!ws.length || conf < 38) continue;                                  // cả dòng là nhiễu (vết bẩn, bóng tối)
+      const size = Math.max(6, Math.min(30, ((l.bbox.y1 - l.bbox.y0) / k) * 0.78));
+      lid++;
+      lines.push(...cleanWords(ws).map((w) => ({ s: w.s, x0: w.x0, x1: w.x1, base: l.bbox.y1 / k, size, bold: false, italic: false, ocr: true, lid })));
+    }
+    res.push({ w: pt.canvas.width / k, h: pt.canvas.height / k, pieces: lines });
+    if (pt.canvas !== c) pt.canvas.width = pt.canvas.height = 0;
+  }
+  c.width = c.height = 0;
+  if (res.length === 1 && parts[0].canvas === c) res[0].w = vp1.width, res[0].h = vp1.height;
+  return res;
 }
 
 /* ---------- 2. Ghép thành dòng và các đoạn trong dòng ---------- */
 function toLines(pieces, W) {
   pieces.sort((a, b) => a.base - b.base || a.x0 - b.x0);
-  const lines = [];
+  const lines = [], byLid = new Map();
   for (const p of pieces) {
+    if (p.lid) {   // OCR đã chia dòng sẵn: giữ nguyên, tránh trộn 2 dòng khi trang scan bị nghiêng
+      let ln = byLid.get(p.lid);
+      if (!ln) { ln = { base: p.base, size: p.size, items: [] }; lines.push(ln); byLid.set(p.lid, ln); }
+      ln.items.push(p); continue;
+    }
     let ln = null;
     for (let i = lines.length - 1; i >= 0 && i >= lines.length - 4; i--) {
       const L = lines[i]; if (Math.abs(L.base - p.base) <= Math.max(L.size, p.size) * 0.45) { ln = L; break; }
@@ -62,7 +189,7 @@ function toLines(pieces, W) {
     for (const it of ln.items) {
       const gap = cur ? it.x0 - cur.x1 : 0;
       if (!cur || gap > Math.max(ln.size * 1.5, 14)) { cur = { x0: it.x0, x1: it.x1, runs: [], text: "" }; segs.push(cur); }
-      else if (gap > ln.size * 0.12 && !/\s$/.test(cur.text) && !/^\s/.test(it.s)) { addRun(cur, " ", it); }
+      else if ((gap > ln.size * 0.12 || it.ocr) && !/\s$/.test(cur.text) && !/^\s/.test(it.s)) { addRun(cur, " ", it); }
       addRun(cur, it.s, it); cur.x1 = Math.max(cur.x1, it.x1);
     }
     segs.forEach((s) => { s.text = s.text.replace(/\s+/g, " ").trim(); });
@@ -79,7 +206,7 @@ function fineSegs(l) {
   for (const it of l.items) {
     const gap = cur ? it.x0 - cur.x1 : 0;
     if (!cur || gap > Math.max(l.size * 0.9, 3)) { cur = { x0: it.x0, x1: it.x1, runs: [], text: "" }; segs.push(cur); }
-    else if (gap > l.size * 0.12 && !/\s$/.test(cur.text) && !/^\s/.test(it.s)) addRun(cur, " ", it);
+    else if ((gap > l.size * 0.12 || it.ocr) && !/\s$/.test(cur.text) && !/^\s/.test(it.s)) addRun(cur, " ", it);
     addRun(cur, it.s, it); cur.x1 = Math.max(cur.x1, it.x1);
   }
   segs.forEach((x) => { x.text = x.text.replace(/\s+/g, " ").trim(); x.runs = cleanRuns(x.runs); });
@@ -97,22 +224,80 @@ const cleanRuns = (runs) => {
   return r.filter((x) => x.text);
 };
 
-export async function readPages(pdfjsLib, bytes, { onProgress, getOcr, shouldStop } = {}) {
-  const task = pdfjsLib.getDocument({ data: bytes.slice() }), pdf = await task.promise, pages = [];
+export async function readPages(pdfjsLib, bytes, { onProgress, getOcr, getOcrAll, shouldStop } = {}) {
+  const task = pdfjsLib.getDocument({ data: bytes.slice() }), pdf = await task.promise, N = pdf.numPages, res = new Array(N + 1);
+  let done = 0;
+  const tick = (n, scan) => onProgress && onProgress(`Đang đọc trang ${Math.min(N, done + 1)}/${N}${scan ? " (file scan)" : ""}…`, done / N);
+  async function one(n, worker) {
+    const page = await pdf.getPage(n);
+    let r = await textPieces(page);
+    if (r.pieces.reduce((a, p) => a + p.s.replace(/\s/g, "").length, 0) < 25 && (worker || getOcr)) {
+      tick(n, true);
+      const parts = await ocrPieces(page, worker || (await getOcr()));
+      res[n] = parts.map((p, i) => ({ n, part: parts.length > 1 ? i + 1 : 0, w: p.w, h: p.h, ocr: true, lines: toLines(p.pieces, p.w) }));
+    } else { tick(n, false); res[n] = [{ n, part: 0, w: r.w, h: r.h, ocr: false, lines: toLines(r.pieces, r.w) }]; }
+    page.cleanup(); done++;
+  }
   try {
-    for (let n = 1; n <= pdf.numPages; n++) {
-      if (shouldStop && shouldStop()) break;
-      const page = await pdf.getPage(n);
-      let r = await textPieces(page), ocr = false;
-      if (r.pieces.reduce((a, p) => a + p.s.replace(/\s/g, "").length, 0) < 25 && getOcr) {
-        onProgress && onProgress(`Đang đọc trang ${n}/${pdf.numPages} (file scan)…`, (n - 1) / pdf.numPages);
-        r = await ocrPieces(page, await getOcr()); ocr = true;
-      } else onProgress && onProgress(`Đang đọc trang ${n}/${pdf.numPages}…`, (n - 1) / pdf.numPages);
-      pages.push({ n, w: r.w, h: r.h, ocr, lines: toLines(r.pieces, r.w) });
-      page.cleanup();
-    }
+    const workers = getOcrAll ? null : [null];
+    let next = 1;
+    const run = async (w) => { while (next <= N && !(shouldStop && shouldStop())) { const n = next++; await one(n, w); } };
+    // lấy bộ đọc khi gặp trang scan đầu tiên; có nhiều bộ đọc thì đọc song song
+    const first = await pdf.getPage(1), t1 = await textPieces(first); first.cleanup();
+    const scan = t1.pieces.reduce((a, p) => a + p.s.replace(/\s/g, "").length, 0) < 25;
+    if (scan && getOcrAll) { const ws = await getOcrAll(); await Promise.all(ws.map((w) => run(w))); }
+    else await Promise.all((workers || [null]).map(() => run(null)));
   } finally { await task.destroy(); }
-  return pages;
+  return res.filter(Boolean).flat();
+}
+
+/* ---------- 3a. Văn bản liền mạch (sách, tài liệu scan): đoạn văn nối liền, 1 cỡ chữ, không bảng ---------- */
+const norm = (t) => t.toLowerCase().replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
+export function toFlowModel(pages, { pageMarks = true } = {}) {
+  // dòng đầu/cuối trang lặp lại nhiều lần (tên sách, tên chương ở đầu trang) và số trang -> bỏ
+  const cnt = new Map();
+  for (const p of pages) for (const l of [p.lines[0], p.lines[1], p.lines[p.lines.length - 1]]) if (l) { const k = norm(l.segs.map((s) => s.text).join(" ")); cnt.set(k, (cnt.get(k) || 0) + 1); }
+  const blocks = [], P = (text, o = {}) => ({ type: "p", align: o.align || "both", first: o.first || 0, left: 0, before: o.before || 0, runs: [{ text, bold: !!o.bold, italic: false, size: o.size || 13 }] });
+  for (const pg of pages) {
+    if (pageMarks) blocks.push({ ...P(`[Trang ${pg.n}${pg.part ? (pg.part === 1 ? " – trái" : " – phải") : ""}]`, { align: "left", size: 9, before: blocks.length ? 10 : 0 }), mark: true });
+    let lines = pg.lines.filter((l, i) => {
+      const t = l.segs.map((s) => s.text).join(" ").trim();
+      if (!t) return false;
+      const edge = i <= 1 || i === pg.lines.length - 1;
+      if (edge && /^[\divxlc|.\-–\s]{1,8}$/i.test(t)) return false;            // số trang
+      if (edge && t.length < 90 && (cnt.get(norm(t)) || 0) >= (/^\d{1,4}\b|\b\d{1,4}$/.test(t) && pages.length >= 4 ? 2 : 3)) return false;  // tiêu đề chạy đầu trang
+      return true;
+    });
+    if (!lines.length) continue;
+    const xs0 = lines.map((l) => l.x0).sort((a, b) => a - b), xs1 = lines.map((l) => l.x1).sort((a, b) => a - b);
+    const L = xs0[Math.floor(xs0.length * 0.15)], R = xs1[Math.floor(xs1.length * 0.85)], W = Math.max(1, R - L);
+    const sizes = lines.map((l) => l.size).sort((a, b) => a - b), body = sizes[Math.floor(sizes.length / 2)];
+    let cur = null;
+    const flush = () => { if (cur) { blocks.push(P(cur.text.replace(/\s+/g, " ").trim(), cur.o)); cur = null; } };
+    lines.forEach((l, i) => {
+      let t = l.segs.map((s) => s.text).join(" ").replace(/\s+/g, " ").trim(); const prev = lines[i - 1];
+      // mục lục: sau dòng chấm thường là chữ rác rồi mới tới số trang
+      if (/\d\s*$/.test(t)) t = t.replace(/(?:\.{4,}|…{2,}).*$/, (m) => { const num = m.match(/(\d{1,4})\s*$/); return "........ " + (num ? num[1] : ""); }).trim();
+      const ind = l.x0 - L, gap = prev ? l.top - prev.base : 0, c = (l.x0 + l.x1) / 2;
+      const centered = Math.abs(c - (L + R) / 2) < W * 0.06 && l.x1 - l.x0 < W * 0.75 && ind > W * 0.08;
+      const heading = centered || (l.size > body * 1.35 && l.x1 - l.x0 < W * 0.7 && t.length < 90);   // dòng dài cỡ chữ to thường do trang nghiêng, không phải tiêu đề
+      const newPara = !cur || heading || cur.heading || gap > body * 1.0 ||
+        (ind > body * 0.9 && ind < W * 0.3) ||                                  // dòng đầu đoạn thụt vào
+        (prev && prev.x1 < R - W * 0.12 && /[.!?:;…"»)]$/.test(cur.text.trim())) || // dòng trước ngắn và hết câu
+        /\.{4,}/.test(t) || /\.{4,}/.test(cur?.text || "");                       // mục lục: mỗi dòng 1 mục
+      if (newPara) {
+        flush();
+        cur = { text: t, heading, o: heading ? { align: "center", bold: true, before: 6 } : { first: ind > body * 0.9 && ind < W * 0.3 ? 28 : 0, before: gap > body * 1.6 ? 6 : 0, align: /\.{4,}/.test(t) ? "left" : "both" } };
+      } else {
+        // nối dòng: bỏ gạch nối cuối dòng
+        cur.text = /[\p{L}]-$/u.test(cur.text) ? cur.text.slice(0, -1) + t : cur.text + " " + t;
+      }
+    });
+    flush();
+  }
+  const pg0 = pages[0] || { w: 595, h: 842 };
+  // khổ giấy A4 lề 2 cm cho dễ đọc, không phụ thuộc ảnh scan
+  return { blocks, page: { w: 595.3, h: 841.9 }, L: 56.7, R: 595.3 - 56.7, top: 62, flow: true, src: pg0 };
 }
 
 /* ---------- 3. Mô hình văn bản cho Word ---------- */

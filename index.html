@@ -344,6 +344,7 @@ button.btn.sm { padding: 6px 12px; font-size: 13px; }
 .psteps i { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #2f6fdc; color: #fff; font: 700 14px var(--font-body); font-style: normal; }
 .psteps b { display: block; font-size: 15px; } .psteps span { font-size: 13px; color: var(--muted); }
 @media (max-width: 760px) { .psteps ol { grid-template-columns: 1fr; gap: 10px; } .psteps li + li::before { content: none; } }
+.mtprice { text-align: center; margin: 22px 0 4px; color: var(--muted); font-size: 14.5px; } .mtprice .mtlink { font-weight: 700; }
 .faq { display: grid; gap: 8px; } .faq details { border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); padding: 12px 14px; }
 .faq summary { cursor: pointer; font-weight: 600; } .faq p { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
 .faqh { font: 700 13px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 6px 0 0; }
@@ -696,6 +697,7 @@ body.modal-open { overflow: hidden; }
 <script src="./jszip.min.js"></script>
 <script type="module">
 import * as pdfjsRaw from "./pdf.min.mjs";
+import { openMiTom, mountFooter, nudge as miTomNudge } from "./mitom.mjs";
 /* bộ giải mã ảnh scan JBIG2 / CCITT / JPEG2000 (wasm) – thiếu thì trang scan đen trắng hiện trắng trơn */
 const PDF_WASM = new URL("./wasm/", import.meta.url).href;
 const pdfjsLib = Object.assign(Object.create(null), pdfjsRaw, { getDocument: (src) => pdfjsRaw.getDocument({ wasmUrl: PDF_WASM, ...src }) });
@@ -1544,7 +1546,7 @@ async function getDownloads() {
 async function offerSave(filename, blob) {
   const dl = await getDownloads();
   if (dl) {
-    try { await dl.save({ filename, data: blob }); setStatus(`Đã lưu ${filename}.`); }
+    try { await dl.save({ filename, data: blob }); setStatus(`Đã lưu ${filename}.`); afterSave(); }
     catch (e) {
       if (e && e.code === "declined") setStatus("Đã hủy lưu file.");
       else if (e && e.code === "rate_limited") setStatus("Đang có hộp thoại lưu file mở. Đợi một chút rồi bấm lại.", true);
@@ -1558,7 +1560,7 @@ async function offerSave(filename, blob) {
     const type = blob.type || (/\.pdf$/i.test(filename) ? "application/pdf" : /\.zip$/i.test(filename) ? "application/zip" : /\.xlsx$/i.test(filename) ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "application/octet-stream");
     const file = new File([blob], filename, { type });
     if (navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); setStatus(`Đã mở bảng chia sẻ cho ${filename}. Chọn "Lưu vào Tệp" để lưu về máy.`); return; }
+      try { await navigator.share({ files: [file] }); setStatus(`Đã mở bảng chia sẻ cho ${filename}. Chọn "Lưu vào Tệp" để lưu về máy.`); afterSave(); return; }
       catch (e) { if (e && e.name === "AbortError") { setStatus("Đã hủy lưu file."); return; } console.warn(e); }
     }
   }
@@ -1566,7 +1568,10 @@ async function offerSave(filename, blob) {
   a.href = URL.createObjectURL(blob); a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  afterSave();
 }
+/* lời mời "bát mì tôm" sau khi tải file (chưa có PRO, tối đa 1 lần/ngày) */
+function afterSave() { try { if (!proActive()) setTimeout(() => miTomNudge(() => PRICING.bank), 1800); } catch {} }
 function saveZip() {
   if (!state.zipBlob) return;
   offerSave(`${outBase()}_tach.zip`, state.zipBlob);
@@ -1689,6 +1694,7 @@ const vnd = (n) => Number(n).toLocaleString("vi-VN") + "đ";
 const ICK = `<svg class="ck" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const ART_TRIAL = `<svg viewBox="0 0 170 120" aria-hidden="true"><rect x="22" y="14" width="118" height="78" rx="8" fill="#e8f0fe" stroke="#3b82f6" stroke-width="4"/><rect x="34" y="26" width="94" height="54" rx="3" fill="#fff"/><path d="M8 98h154l-10 10H18z" fill="#3b82f6"/><rect x="66" y="31" width="30" height="40" rx="4" fill="#e74c3c"/><text x="81" y="56" text-anchor="middle" font-family="Arial" font-weight="700" font-size="10" fill="#fff">PDF</text><circle cx="124" cy="78" r="16" fill="#22a06b"/><path d="M116 78l6 6 10-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M148 18l8-6M150 30h9M144 8l3-8" stroke="#3b82f6" stroke-width="4" stroke-linecap="round"/></svg>`;
 const ART_PRO = `<svg viewBox="0 0 150 130" aria-hidden="true"><circle cx="75" cy="76" r="50" fill="#fde8e4"/><path d="M42 34l12 14 21-22 21 22 12-14-5 28H47z" fill="#f5b400" stroke="#d99a00" stroke-width="2" stroke-linejoin="round"/><circle cx="42" cy="33" r="5" fill="#f5b400"/><circle cx="75" cy="24" r="5" fill="#f5b400"/><circle cx="108" cy="33" r="5" fill="#f5b400"/><rect x="47" y="62" width="56" height="56" rx="8" fill="#e74c3c"/><path d="M87 62h8l8 8v8H95a8 8 0 0 1-8-8z" fill="#c0392b"/><text x="75" y="98" text-anchor="middle" font-family="Arial" font-weight="800" font-size="17" fill="#fff">PDF</text><path d="M18 60l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM132 52l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM128 104l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#f5b400"/></svg>`;
+mountFooter(document.querySelector("main"), () => PRICING.bank);
 function renderPricing() {
   const P = PRICING, isPro = proActive();
   const free = Object.keys(KIND_NAME).filter((k) => isFreeKind(k));
@@ -1731,8 +1737,10 @@ function renderPricing() {
     <details><summary>Hết hạn gói thì sao?</summary><p>Tài khoản trở về bản dùng thử, các công cụ miễn phí vẫn dùng bình thường. Gia hạn thì thời hạn được cộng nối tiếp.</p></details>
     <details><summary>Có cần cài đặt gì không?</summary><p>Không cần. App chạy trên trình duyệt (Chrome, Edge, Safari…). Có thể bấm "Cài app" để mở nhanh như phần mềm trên máy.</p></details>
   </div>
+  <p class="mtprice">Chưa cần PRO? <button type="button" class="mtlink" id="btnMiTom">Mời Dương bát mì tôm 🍜</button> cũng là động lực lớn.</p>
 </div>`;
   $("btnBuyPro").addEventListener("click", () => openBuy());
+  $("btnMiTom").addEventListener("click", () => openMiTom(PRICING.bank));
 }
 async function loadPricing() {
   renderPricing();

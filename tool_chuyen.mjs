@@ -1,7 +1,7 @@
 /* =====================================================================
    PDF sang Word / PDF sang Excel – màn hình 2 cột: bản gốc | bản chuyển đổi (sửa được), rồi tải .docx / .xlsx
    ===================================================================== */
-import { readPages, toWordModel, toTables, toNumber } from "./layout.mjs";
+import { readPages, toWordModel, toFlowModel, toTables, toNumber } from "./layout.mjs";
 
 const CSS = `
 .cvwrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -143,6 +143,7 @@ export function initChuyen(D, mode) {
     <span class="file" id="${P}Name"></span>
     <input type="file" id="${P}Input" accept="application/pdf,.pdf" hidden>
   </div>
+  ${isW ? `<div class="optrow" id="${P}ModeRow"><label><input type="radio" name="${P}Mode" value="layout" checked> <b>Giữ bố cục</b> – văn bản hành chính, hợp đồng, bảng biểu</label><label><input type="radio" name="${P}Mode" value="flow"> <b>Văn bản liền mạch</b> – sách, tài liệu scan (để đọc, trích dẫn, đưa cho AI)</label><label id="${P}MarkL"><input type="checkbox" id="${P}Mark" checked> Ghi số trang [Trang n] để tra lại bản gốc</label></div>` : ""}
   ${isW ? "" : `<div class="optrow"><label><input type="radio" name="${P}Merge" value="1" checked> Gộp các trang vào 1 sheet (bỏ dòng tiêu đề lặp lại)</label><label><input type="radio" name="${P}Merge" value="0"> Mỗi trang 1 sheet</label></div>`}
   <div class="actions">
     <button class="btn primary" id="${P}Run" type="button" disabled>Chuyển đổi</button>
@@ -169,8 +170,15 @@ export function initChuyen(D, mode) {
     try { const tk = D.pdfjsLib.getDocument({ data: st.bytes.slice() }); st.n = (await tk.promise).numPages; tk.destroy(); }
     catch (e) { status("Không đọc được file PDF: " + (e.message || e), true); st.bytes = null; lock(false); return; }
     $(P + "Name").innerHTML = `${esc(f.name)} <span class="sz">· ${st.n} trang · ${D.fmtMB(f.size)}</span>`;
-    status('Đã chọn file. Bấm "Chuyển đổi".'); lock(false);
+    // file scan (trang đầu không có chữ) -> gợi ý chế độ liền mạch
+    let scan = false;
+    try { const tk = D.pdfjsLib.getDocument({ data: st.bytes.slice() }), pdf = await tk.promise, pg = await pdf.getPage(1), tc = await pg.getTextContent(); scan = tc.items.map((i) => i.str).join("").replace(/\s/g, "").length < 25; tk.destroy(); } catch {}
+    if (isW) { const r = document.querySelector(`input[name="${P}Mode"][value="${scan ? "flow" : "layout"}"]`); if (r) r.checked = true; syncMode(); }
+    status(scan ? 'File scan (ảnh chụp trang). Đã chọn chế độ "Văn bản liền mạch" – bấm "Chuyển đổi". Trang scan đọc khá lâu, file dày nên chia nhỏ 20–50 trang.' : 'Đã chọn file. Bấm "Chuyển đổi".'); lock(false);
   }
+  const flowMode = () => isW && document.querySelector(`input[name="${P}Mode"]:checked`)?.value === "flow";
+  function syncMode() { if (isW) $(P + "MarkL").hidden = !flowMode(); }
+  if (isW) { document.querySelectorAll(`input[name="${P}Mode"]`).forEach((r) => r.addEventListener("change", syncMode)); syncMode(); }
   const drop = $(P + "Drop");
   drop.addEventListener("click", () => $(P + "Input").click());
   drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $(P + "Input").click(); } });
@@ -209,10 +217,11 @@ export function initChuyen(D, mode) {
       st.pages = await readPages(D.pdfjsLib, bytes, {
         onProgress: (t, f) => { status(t); $(P + "Bar").style.width = Math.round(f * 85) + "%"; },
         getOcr: async () => (await D.getOcrWorkers())[0],
+        getOcrAll: () => D.getOcrWorkers(),
       });
       const out = $(P + "Out");
       if (isW) {
-        st.model = toWordModel(st.pages);
+        st.model = flowMode() ? toFlowModel(st.pages, { pageMarks: $(P + "Mark").checked }) : toWordModel(st.pages);
         out.innerHTML = `<div class="cvdoc" contenteditable="true" spellcheck="false" id="${P}Doc">${modelHtml(st.model)}</div>`;
       } else {
         const merge = document.querySelector(`input[name="${P}Merge"]:checked`).value === "1";
@@ -224,9 +233,9 @@ export function initChuyen(D, mode) {
       $(P + "Work").hidden = false;
       await renderOrig(limit);
       $(P + "Bar").style.width = "100%";
-      D.trialUse(mode, st.pages.length);
-      const ocr = st.pages.filter((p) => p.ocr).length;
-      status(`Xong ${st.pages.length} trang${ocr ? ` (có ${ocr} trang scan – nên rà lại chữ)` : ""}. Xem lại bên phải, sửa nếu cần, rồi bấm "Tải file ${isW ? "Word" : "Excel"}".` + (limit < st.n ? ` Bản dùng thử chỉ còn đủ lượt cho ${limit}/${st.n} trang – kích hoạt bản quyền để chuyển hết.` : ""), limit < st.n);
+      D.trialUse(mode, new Set(st.pages.map((p) => p.n)).size);
+      const ocr = new Set(st.pages.filter((p) => p.ocr).map((p) => p.n)).size;
+      status(`Xong ${new Set(st.pages.map((p) => p.n)).size} trang${ocr ? ` (có ${ocr} trang scan – nên rà lại chữ)` : ""}. Xem lại bên phải, sửa nếu cần, rồi bấm "Tải file ${isW ? "Word" : "Excel"}".` + (limit < st.n ? ` Bản dùng thử chỉ còn đủ lượt cho ${limit}/${st.n} trang – kích hoạt bản quyền để chuyển hết.` : ""), limit < st.n);
       $(P + "Work").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) { console.error(e); status("Lỗi khi chuyển đổi: " + (e.message || e), true); st.pages = null; }
     lock(false);
