@@ -1552,6 +1552,16 @@ async function offerSave(filename, blob) {
     }
     return;
   }
+  /* iPhone/iPad: Safari không tải blob về mà mở luôn file đè lên app -> dùng bảng Chia sẻ (Lưu vào Tệp) */
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isIOS && navigator.canShare) {
+    const type = blob.type || (/\.pdf$/i.test(filename) ? "application/pdf" : /\.zip$/i.test(filename) ? "application/zip" : /\.xlsx$/i.test(filename) ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "application/octet-stream");
+    const file = new File([blob], filename, { type });
+    if (navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); setStatus(`Đã mở bảng chia sẻ cho ${filename}. Chọn "Lưu vào Tệp" để lưu về máy.`); return; }
+      catch (e) { if (e && e.name === "AbortError") { setStatus("Đã hủy lưu file."); return; } console.warn(e); }
+    }
+  }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
