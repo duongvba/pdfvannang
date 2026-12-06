@@ -667,11 +667,13 @@ body.modal-open { overflow: hidden; }
       <label for="nenPage">So sánh trang</label>
       <input type="number" id="nenPage" min="1" value="1">
       <select id="nenRegion" aria-label="Vùng so sánh">
+        <option value="all" selected>Cả trang</option>
         <option value="top">Phóng to góc trên (đọc chữ)</option>
         <option value="mid">Phóng to giữa trang</option>
         <option value="bot">Phóng to góc dưới (dấu, chữ ký)</option>
-        <option value="all">Cả trang</option>
       </select>
+      <label class="lpopt" style="display:inline-flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="nenLoupe" checked> 🔍 Kính lúp</label>
+      <span class="note" id="nenLoupeHint">Rê chuột lên ảnh để phóng to cả hai bên cùng chỗ, lăn chuột để đổi mức phóng.</span>
     </div>
     <div class="compare">
       <figure><figcaption id="capBefore">Trước</figcaption><div class="cv"><canvas id="cvBefore"></canvas></div></figure>
@@ -717,6 +719,7 @@ body.modal-open { overflow: hidden; }
 <script type="module">
 import * as pdfjsRaw from "./pdf.min.mjs";
 import { openMiTom, mountFooter, nudge as miTomNudge } from "./mitom.mjs";
+import { attachLoupe } from "./loupe.mjs";
 /* bộ giải mã ảnh scan JBIG2 / CCITT / JPEG2000 (wasm) – thiếu thì trang scan đen trắng hiện trắng trơn */
 const PDF_WASM = new URL("./wasm/", import.meta.url).href;
 const pdfjsLib = Object.assign(Object.create(null), pdfjsRaw, { getDocument: (src) => pdfjsRaw.getDocument({ wasmUrl: PDF_WASM, ...src }) });
@@ -2012,10 +2015,10 @@ const REGIONS = { top: { x: 0, y: 0, w: 0.5, h: 0.32 }, mid: { x: 0.25, y: 0.34,
 let cmpBusy = false;
 async function drawCompare() {
   if (!nen.out || cmpBusy) return;
-  cmpBusy = true;
+  cmpBusy = true; nenLoupe.reset();
   try {
     const n = Math.max(1, Math.min(nen.res.pages, parseInt($("nenPage").value, 10) || 1));
-    const r = REGIONS[$("nenRegion").value] || REGIONS.top;
+    const r = REGIONS[$("nenRegion").value] || REGIONS.all;
     const w = $("cvBefore").parentElement.clientWidth || 480;
     await renderRegion(pdfjsLib, nen.bytes, n, r, w, $("cvBefore"));
     await renderRegion(pdfjsLib, nen.out, n, r, w, $("cvAfter"));
@@ -2023,6 +2026,19 @@ async function drawCompare() {
   } catch (e) { console.error(e); }
   cmpBusy = false;
 }
+/* kính lúp đồng bộ: vẽ lại vùng đang xem ở độ phân giải cao để so độ nét thật */
+const nenLoupe = attachLoupe({
+  canvases: [$("cvBefore"), $("cvAfter")],
+  enabled: () => $("nenLoupe").checked,
+  getHi: async () => {
+    const n = Math.max(1, Math.min(nen.res.pages, parseInt($("nenPage").value, 10) || 1)), r = REGIONS[$("nenRegion").value] || REGIONS.all;
+    const w = $("cvBefore").parentElement.clientWidth || 480, cw = Math.min(w * 3, 3200 / Math.min(2, window.devicePixelRatio || 1));
+    const a = document.createElement("canvas"), b = document.createElement("canvas");
+    await renderRegion(pdfjsLib, nen.bytes, n, r, cw, a); await renderRegion(pdfjsLib, nen.out, n, r, cw, b);
+    return [a, b];
+  },
+});
+if (matchMedia("(hover: none)").matches) $("nenLoupeHint").textContent = "Chạm và giữ lên ảnh để phóng to, kéo để di chuyển.";
 $("nenPage").addEventListener("change", drawCompare);
 $("nenRegion").addEventListener("change", drawCompare);
 
