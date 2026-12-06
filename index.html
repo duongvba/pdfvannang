@@ -310,7 +310,8 @@ button.btn.sm { padding: 6px 12px; font-size: 13px; }
 /* ===== trang chủ: lưới công cụ ===== */
 .home { display: grid; gap: 26px; }
 .grp { display: grid; gap: 12px; }
-.pricebtn { height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--sheet); color: var(--ink); font: 600 13px var(--font-body); text-decoration: none; }
+.pricebtn { height: 36px; display: inline-flex; align-items: center; gap: 5px; padding: 0 12px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: var(--muted); font: 600 13px var(--font-body); text-decoration: none; }
+.pricebtn:hover { color: var(--ink); background: var(--sheet); border-color: var(--line); }
 @media (max-width: 560px) { .pricebtn { padding: 0 10px; font-size: 12px; } .pcard.pro { order: -1; } }
 @media (max-width: 430px) { .brand .bname { display: none; } }
 .pricebtn { white-space: nowrap; flex: none; }
@@ -410,8 +411,10 @@ body.modal-open { overflow: hidden; }
 .ticon { grid-row: span 2; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; color: var(--tc); background: color-mix(in srgb, var(--tc) 13%, transparent); }
 .ticon svg { width: 26px; height: 26px; }
 .toolcard b { font: 700 16px var(--font-display); line-height: 1.3; }
-.toolcard { grid-template-rows: auto 1fr; }
+.toolcard { grid-template-rows: auto 1fr auto; }
 .toolcard small { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.toolcard .tcfree { grid-column: 2; justify-self: start; white-space: nowrap; white-space: nowrap; margin-top: 2px; font: 600 11.5px var(--font-body); padding: 2px 8px; border-radius: 999px; color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.toolcard .tcfree.trial { color: var(--muted); background: color-mix(in srgb, var(--muted) 12%, transparent); }
 .toolcard .new { display: inline-block; margin-left: 6px; vertical-align: 2px; font: 700 10px var(--font-body); letter-spacing: .04em; text-transform: uppercase; color: #fff; background: var(--stamp); border-radius: 999px; padding: 2px 7px; }
 .crumb { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
 .crumb a { font: 600 14px var(--font-body); color: var(--muted); text-decoration: none; padding: 4px 0; }
@@ -434,7 +437,7 @@ body.modal-open { overflow: hidden; }
   <div class="tbright">
     <button class="btn install" id="btnInstall" type="button" hidden title="Cài thành ứng dụng trên máy">⬇ Cài app</button>
     <button class="iconbtn" id="btnTheme" type="button" title="Đổi giao diện sáng / tối">🌓</button>
-    <a class="pricebtn" id="btnPrice" href="#bang-gia">Bảng giá</a>
+    <a class="pricebtn" id="btnPrice" href="#bang-gia" title="Xem phần miễn phí và gói PRO"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg><span id="btnPriceTx">Nâng cấp</span></a>
     <button class="licbadge" id="licBadge" type="button" aria-controls="licPanel" aria-expanded="false">Bản dùng thử</button>
     <button class="acctbtn" id="acctBtn" type="button" aria-controls="licPanel" aria-expanded="false"><span class="avatar" id="acctAvatar" aria-hidden="true"></span><span class="acctlabel" id="acctLabel">Đăng nhập</span></button>
     <section class="licpanel pop" id="licPanel" aria-label="Tài khoản và bản quyền" hidden>
@@ -1155,6 +1158,7 @@ function renderTop() {
   const btn = $("acctBtn"), needLogin = cloud.CLOUD && !inn && !keyPro;
   btn.classList.toggle("login", needLogin);
   $("acctAvatar").classList.toggle("glogo", needLogin); $("popAvatar").classList.toggle("glogo", needLogin);
+  $("btnPriceTx").textContent = paid ? "Gói PRO" : "Nâng cấp";
   if (needLogin) { $("acctAvatar").innerHTML = GLOGO; $("acctLabel").textContent = "Đăng nhập"; }
   else if (who) { $("acctAvatar").textContent = initialOf(who); $("acctLabel").textContent = shortWho(who); }
   else { $("acctAvatar").textContent = "🔑"; $("acctLabel").textContent = "Kích hoạt"; }
@@ -1319,7 +1323,7 @@ async function ensure(kind, say) {
   }
   if (leftOf(kind) > 0) return true;
   if (plusOnly()) { say(`Gói PLUS chưa gồm ${KIND_NAME[kind]} và bạn đã dùng hết ${freeOf(kind)} ${unitOf(kind)} dùng thử. Nâng cấp lên PRO để dùng không giới hạn mọi công cụ. ${cloud.acct.data.contact || ""}`, true); openLic(); return false; }
-  say(`Bạn đã dùng hết ${freeOf(kind)} ${unitOf(kind)} miễn phí của ${KIND_NAME[kind]}. Nâng cấp PRO để dùng không giới hạn (xem mục "Bảng giá" ở thanh trên cùng).`, true);
+  say(`Bạn đã dùng hết ${freeOf(kind)} ${unitOf(kind)} miễn phí của ${KIND_NAME[kind]}. Nâng cấp PRO để dùng không giới hạn (bấm "Nâng cấp" ở thanh trên cùng).`, true);
   openLic(); return false;
 }
 /* Ghi nhận đã dùng n lượt (sau khi chạy xong) */
@@ -1702,15 +1706,22 @@ const VIEWS = {
   nen: { el: "viewNen", hash: "#nen-pdf", name: "Nén PDF", desc: "Giảm dung lượng file scan để gửi email, nộp hồ sơ online.", title: 'Nén PDF <span>mà chữ vẫn rõ</span>', sub: "Giảm dung lượng file scan để gửi email, nộp hồ sơ online. Tự chọn mức nét nhất mà vẫn dưới dung lượng cho phép." },
   chup: { el: "viewChup", hash: "#chup-giay-to", name: "Chụp giấy tờ thành PDF", desc: "Chụp bằng điện thoại, tự cắt mép, làm phẳng, làm trắng nền.", title: 'Chụp giấy tờ <span>thành PDF</span>', sub: "Chụp bằng điện thoại, tool tự cắt mép, làm phẳng, làm trắng nền rồi ghép thành file PDF." },
   che: { el: "viewChe", hash: "#che-thong-tin", name: "Che thông tin nhạy cảm", desc: "Tự tìm và xóa hẳn số CCCD, điện thoại, tài khoản trước khi gửi.", title: 'Che thông tin <span>nhạy cảm</span>', sub: "Tự tìm và che số CCCD, số điện thoại, số tài khoản, email… Vùng che được xóa hẳn khỏi file, không gỡ ra được." },
-  banggia: { el: "viewBangGia", hash: "#bang-gia", name: "Bảng giá", title: 'Bảng giá <span>PDF Vạn Năng</span>', sub: "Dùng thử miễn phí. Cần dùng nhiều thì nâng cấp PRO để dùng không giới hạn tất cả công cụ." },
+  banggia: { el: "viewBangGia", hash: "#bang-gia", name: "Nâng cấp", title: 'Miễn phí và <span>gói PRO</span>', sub: "Nhiều công cụ dùng miễn phí không giới hạn, các công cụ còn lại được dùng thử. Cần dùng nhiều thì nâng cấp PRO để dùng không giới hạn tất cả." },
   matkhau: { el: "viewMatKhau", hash: "#mat-khau-pdf", name: "Đặt & gỡ mật khẩu PDF", desc: "Khóa phiếu lương, sao kê… mỗi file 1 mật khẩu riêng, xuất danh sách Excel.", isNew: true, title: 'Mật khẩu PDF <span>hàng loạt</span>', sub: "Đặt mật khẩu chung hoặc riêng từng file (tự tạo ngẫu nhiên), tách file theo tên người nhận, lưu danh sách mật khẩu ra Excel. Gỡ mật khẩu hàng loạt khi đã biết mật khẩu." },
   sosanh: { el: "viewSoSanh", hash: "#so-sanh", name: "So sánh 2 bản", desc: "Tìm chỗ khác nhau giữa 2 bản hợp đồng, báo giá.", title: 'So sánh <span>2 phiên bản tài liệu</span>', sub: "Đặt bản cũ và bản mới cạnh nhau, tô màu chỗ thêm, xóa, sửa, đặc biệt là các con số." },
 };
 // giữ lại phần mô tả cũ của từng công cụ nếu đã có trong trang
 $("viewHome").innerHTML = GROUPS.map((g) => `<section class="grp" aria-label="${g.name}"><h2>${g.name}</h2><div class="toolgrid">` +
-  g.tools.map((k) => { const v = VIEWS[k]; return `<a class="toolcard" href="${v.hash}" style="--tc:${g.color}"><span class="ticon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg></span><b>${v.name}${v.isNew ? '<span class="new">Mới</span>' : ""}</b><small>${v.desc}</small></a>`; }).join("") +
+  g.tools.map((k) => { const v = VIEWS[k]; return `<a class="toolcard" href="${v.hash}" style="--tc:${g.color}"><span class="ticon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg></span><b>${v.name}${v.isNew ? '<span class="new">Mới</span>' : ""}</b><small>${v.desc}</small>${costTag(k)}</a>`; }).join("") +
   `</div></section>`).join("");
 $("viewHome").insertAdjacentHTML("beforeend", `<a class="pricestrip" href="#bang-gia"><b>⭐ Bản PRO: dùng không giới hạn tất cả công cụ</b><span>Xem bảng giá →</span></a>`);
+/* nhãn chi phí trên thẻ công cụ ở trang chủ */
+function costTag(v) {
+  const k = KIND_OF_VIEW[v] || v;
+  if (v === "nen") return `<span class="tcfree">✓ Miễn phí đến ${NEN_FREE_MB} MB</span>`;
+  if (v === "matkhau") return `<span class="tcfree trial">Gỡ miễn phí · Đặt dùng thử</span>`;
+  return isFreeKind(k) ? '<span class="tcfree">✓ Miễn phí</span>' : '<span class="tcfree trial">Dùng thử miễn phí</span>';
+}
 /* ---------- trang Bảng giá ---------- */
 const PRICING = { half: 59000, year: 99000, forever: 399000, zalo: "0979992697", devices: 2, bank: null };   // dự phòng khi chưa lấy được từ máy chủ
 let pricingLoaded = false;
@@ -1875,6 +1886,7 @@ function showView(v) {
   document.querySelector(".pagehead").classList.toggle("center", v === "banggia");
   $("toolJump").hidden = v === "banggia";   // trang Bảng giá không phải công cụ
   $("appTitle").innerHTML = VIEWS[v].title; $("appSub").textContent = VIEWS[v].sub;
+  document.querySelector(".pagehead .trust").textContent = v === "home" ? "✓ Miễn phí dùng thử · ✓ Không cần cài đặt · 🔒 File xử lý ngay trên máy bạn" : "🔒 File được xử lý ngay trên máy bạn, không tải lên máy chủ";
   document.title = v === "home" ? "PDF Vạn Năng – Bộ công cụ PDF cho văn phòng" : `${VIEWS[v].name} – PDF Vạn Năng`;
   if (prev && prev !== v) window.scrollTo({ top: 0 });
   if (v === "banggia") loadPricing();
