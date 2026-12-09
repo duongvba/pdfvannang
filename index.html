@@ -53,7 +53,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 20px 20px 48px; display: grid
 main:has(#viewGhep:not([hidden]) #gpTools:not([hidden])), main:has(#viewSoSanh:not([hidden]) #ssResult:not([hidden])),
 main:has(#viewWord:not([hidden]) #cwWork:not([hidden])), main:has(#viewExcel:not([hidden]) #cxWork:not([hidden])),
 main:has(#viewChe:not([hidden]) #chReview:not([hidden])) { max-width: min(1800px, 100%); padding-left: 16px; padding-right: 16px; }
-main:has(#viewXml:not([hidden])), main:has(#viewTach:not([hidden])) { max-width: min(1400px, 100%); }
+main:has(#viewXml:not([hidden])), main:has(#viewTach:not([hidden])), main:has(#viewThongKe:not([hidden])) { max-width: min(1400px, 100%); }
 main .pagehead .sub, main .pagehead p { max-width: 760px; }
 /* chế độ toàn màn hình dùng chung */
 .fsmode { position: fixed !important; inset: 0; z-index: 55; background: var(--paper); padding: 8px 10px; overflow: auto; margin: 0 !important; border-radius: 0 !important; }
@@ -458,7 +458,7 @@ body.modal-open { overflow: hidden; }
         </div>
       </div>
       <div class="usage" id="usageList"></div>
-      <div class="popfoot" id="popFoot"><button class="btn sm" id="btnLogout" type="button" hidden>Đăng xuất</button></div>
+      <div class="popfoot" id="popFoot"><a class="btn sm" id="btnStats" href="#thong-ke" hidden>📊 Thống kê</a><button class="btn sm" id="btnLogout" type="button" hidden>Đăng xuất</button></div>
       <details class="oldkey" id="oldKey">
       <summary>Nhập mã kích hoạt</summary>
       <div class="licrow">
@@ -697,6 +697,7 @@ body.modal-open { overflow: hidden; }
   <div id="viewMatKhau" role="tabpanel" hidden style="display:grid; gap:20px;"></div>
   <div id="viewSua" role="tabpanel" hidden style="display:grid; gap:20px;"></div>
   <div id="viewBangGia" hidden></div>
+  <div id="viewThongKe" hidden style="display:grid; gap:16px;"></div>
   <div class="bmodal" id="buyModal" hidden role="dialog" aria-modal="true" aria-label="Đăng ký PDF Vạn Năng PRO">
     <div class="bbox"><button class="bx" type="button" id="buyX" aria-label="Đóng">×</button><div id="buyBody"></div></div>
   </div>
@@ -736,6 +737,7 @@ import { initChup } from "./tool_chup.mjs";
 import { initXml } from "./tool_xml.mjs";
 import { initGhep } from "./tool_ghep.mjs";
 import { initSua } from "./tool_sua.mjs";
+import { initThongKe } from "./tool_thongke.mjs";
 import { initDong } from "./tool_dong.mjs";
 import { initTachTrang } from "./tool_tachtrang.mjs";
 import { initAnh } from "./tool_anh.mjs";
@@ -1162,6 +1164,8 @@ function renderTop() {
   btn.classList.toggle("login", needLogin);
   $("acctAvatar").classList.toggle("glogo", needLogin); $("popAvatar").classList.toggle("glogo", needLogin);
   $("btnPriceTx").textContent = paid ? "Gói PRO" : "Nâng cấp";
+  $("btnStats").hidden = !(cloud.acct.data && cloud.acct.data.admin);
+  if (window.__curView === "thongke") setTimeout(() => { try { thongKe.shown(); } catch {} }, 0);
   if (needLogin) { $("acctAvatar").innerHTML = GLOGO; $("acctLabel").textContent = "Đăng nhập"; }
   else if (who) { $("acctAvatar").textContent = initialOf(who); $("acctLabel").textContent = shortWho(who); }
   else { $("acctAvatar").textContent = "🔑"; $("acctLabel").textContent = "Kích hoạt"; }
@@ -1267,7 +1271,7 @@ async function initLic() {
   }
   renderLic();
   if (cloud.CLOUD) {
-    if (cloud.loggedIn()) { await cloud.refresh(lic.mid, 0); renderLic(); }
+    if (await cloud.refresh(lic.mid, 0)) renderLic();   // tự bỏ qua nếu chưa có phiên
     if (!cloud.loggedIn()) showLoginButton();
   }
 }
@@ -1709,6 +1713,7 @@ const VIEWS = {
   nen: { el: "viewNen", hash: "#nen-pdf", name: "Nén PDF", desc: "Giảm dung lượng file scan để gửi email, nộp hồ sơ online.", title: 'Nén PDF <span>mà chữ vẫn rõ</span>', sub: "Giảm dung lượng file scan để gửi email, nộp hồ sơ online. Tự chọn mức nét nhất mà vẫn dưới dung lượng cho phép." },
   chup: { el: "viewChup", hash: "#chup-giay-to", name: "Chụp giấy tờ thành PDF", desc: "Chụp bằng điện thoại, tự cắt mép, làm phẳng, làm trắng nền.", title: 'Chụp giấy tờ <span>thành PDF</span>', sub: "Chụp bằng điện thoại, tool tự cắt mép, làm phẳng, làm trắng nền rồi ghép thành file PDF." },
   che: { el: "viewChe", hash: "#che-thong-tin", name: "Che thông tin nhạy cảm", desc: "Tự tìm và xóa hẳn số CCCD, điện thoại, tài khoản trước khi gửi.", title: 'Che thông tin <span>nhạy cảm</span>', sub: "Tự tìm và che số CCCD, số điện thoại, số tài khoản, email… Vùng che được xóa hẳn khỏi file, không gỡ ra được." },
+  thongke: { el: "viewThongKe", hash: "#thong-ke", name: "Thống kê", title: 'Thống kê <span>người dùng</span>', sub: "Chỉ tài khoản quản trị xem được. Số liệu lấy trực tiếp từ trang tính bản quyền." },
   banggia: { el: "viewBangGia", hash: "#bang-gia", name: "Nâng cấp", title: 'Miễn phí và <span>gói PRO</span>', sub: "Nhiều công cụ dùng miễn phí không giới hạn, các công cụ còn lại được dùng thử. Cần dùng nhiều thì nâng cấp PRO để dùng không giới hạn tất cả." },
   matkhau: { el: "viewMatKhau", hash: "#mat-khau-pdf", name: "Đặt & gỡ mật khẩu PDF", desc: "Khóa phiếu lương, sao kê… mỗi file 1 mật khẩu riêng, xuất danh sách Excel.", isNew: true, title: 'Mật khẩu PDF <span>hàng loạt</span>', sub: "Đặt mật khẩu chung hoặc riêng từng file (tự tạo ngẫu nhiên), tách file theo tên người nhận, lưu danh sách mật khẩu ra Excel. Gỡ mật khẩu hàng loạt khi đã biết mật khẩu." },
   sosanh: { el: "viewSoSanh", hash: "#so-sanh", name: "So sánh 2 bản", desc: "Tìm chỗ khác nhau giữa 2 bản hợp đồng, báo giá.", title: 'So sánh <span>2 phiên bản tài liệu</span>', sub: "Đặt bản cũ và bản mới cạnh nhau, tô màu chỗ thêm, xóa, sửa, đặc biệt là các con số." },
@@ -1885,14 +1890,16 @@ function showView(v) {
   const prev = window.__curView;
   window.__curView = v; try { renderLic(); } catch {}
   for (const [k, x] of Object.entries(VIEWS)) $(x.el).hidden = k !== v;
-  $("crumb").hidden = v === "home" || v === "banggia";
+  $("crumb").hidden = v === "home" || v === "banggia" || v === "thongke";
   document.querySelector(".pagehead").classList.toggle("center", v === "banggia");
-  $("toolJump").hidden = v === "banggia";   // trang Bảng giá không phải công cụ
+  $("toolJump").hidden = v === "banggia" || v === "thongke";   // trang Bảng giá không phải công cụ
   $("appTitle").innerHTML = VIEWS[v].title; $("appSub").textContent = VIEWS[v].sub;
+  document.querySelector(".pagehead .trust").hidden = v === "thongke";
   document.querySelector(".pagehead .trust").textContent = v === "home" ? "✓ Miễn phí dùng thử · ✓ Không cần cài đặt · 🔒 File xử lý ngay trên máy bạn" : "🔒 File được xử lý ngay trên máy bạn, không tải lên máy chủ";
   document.title = v === "home" ? "PDF Vạn Năng – Bộ công cụ PDF cho văn phòng" : `${VIEWS[v].name} – PDF Vạn Năng`;
   if (prev && prev !== v) window.scrollTo({ top: 0 });
   if (v === "banggia") loadPricing();
+  if (v === "thongke") setTimeout(() => { try { thongKe.shown(); } catch {} }, 0);
 }
 $("backHome").addEventListener("click", (e) => { e.preventDefault(); if (location.hash) { history.pushState(null, "", location.pathname + location.search); } showView("home"); });
 window.addEventListener("hashchange", () => showView(viewFromHash()));
@@ -2068,6 +2075,7 @@ initChup(TOOL_DEPS());
 initXml(TOOL_DEPS());
 initGhep(TOOL_DEPS());
 initSua(TOOL_DEPS());
+const thongKe = initThongKe(TOOL_DEPS(), cloud);
 initDong(TOOL_DEPS());
 initTachTrang(TOOL_DEPS());
 initAnh(TOOL_DEPS());

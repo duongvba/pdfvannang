@@ -62,6 +62,12 @@ export async function paid(code) {
   if (!r.ok) throw new Error(r.msg || "Không gửi được, thử lại sau.");
   return r;
 }
+/* thống kê cho quản trị (máy chủ tự kiểm tra email) */
+export async function stats() {
+  const r = await call("stats", { session: get(LS_SESS) }, 45000);
+  if (!r.ok) throw new Error(r.code === "auth" ? "Phiên đăng nhập đã hết hạn, hãy đăng nhập lại." : r.code === "forbidden" ? "Tài khoản này không có quyền xem thống kê." : r.msg || "Không tải được số liệu.");
+  return r;
+}
 export function logout() { del(LS_SESS); del(LS_ACCT); acct.data = null; acct.checkedAt = 0; acct.error = ""; try { window.google?.accounts?.id?.disableAutoSelect(); } catch {} }
 
 /* Trả về true nếu có dữ liệu dùng được (mới từ máy chủ hoặc bản lưu còn hạn khi mất mạng) */
