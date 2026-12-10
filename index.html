@@ -283,7 +283,9 @@ tr.example td { color: var(--muted); font-style: italic; }
 .ubar { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--paper); overflow: hidden; border: 1px solid var(--line); }
 .ubar i { display: block; height: 100%; border-radius: 999px; background: var(--ok); }
 .ubar i.mid { background: var(--warn); } .ubar i.end { background: var(--stamp); }
-.popfoot { display: flex; justify-content: flex-end; gap: 8px; } .popfoot:not(:has(:not([hidden]))) { display: none; }
+.popfoot { display: flex; justify-content: flex-end; gap: 8px; }
+.popfoot .statbtn { margin-right: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--stamp); border-color: color-mix(in srgb, var(--stamp) 35%, var(--line)); background: color-mix(in srgb, var(--stamp) 7%, var(--sheet)); }
+.popfoot .statbtn:hover { background: color-mix(in srgb, var(--stamp) 14%, var(--sheet)); } .popfoot:not(:has(:not([hidden]))) { display: none; }
 button.btn.sm { padding: 6px 12px; font-size: 13px; }
 .oldkey { border-top: 1px solid var(--line); padding-top: 10px; }
 /* tiêu đề trang */
@@ -458,7 +460,7 @@ body.modal-open { overflow: hidden; }
         </div>
       </div>
       <div class="usage" id="usageList"></div>
-      <div class="popfoot" id="popFoot"><a class="btn sm" id="btnStats" href="#thong-ke" hidden>📊 Thống kê</a><button class="btn sm" id="btnLogout" type="button" hidden>Đăng xuất</button></div>
+      <div class="popfoot" id="popFoot"><button class="btn sm statbtn" id="btnStats" type="button" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Thống kê</button><button class="btn sm" id="btnLogout" type="button" hidden>Đăng xuất</button></div>
       <details class="oldkey" id="oldKey">
       <summary>Nhập mã kích hoạt</summary>
       <div class="licrow">
@@ -1247,6 +1249,7 @@ function toggleLic(open) {
   if (p.hidden) licMsg("");
 }
 $("acctBtn").addEventListener("click", () => toggleLic());
+$("btnStats").addEventListener("click", () => { toggleLic(false); location.hash = "#thong-ke"; });
 $("btnClosePop").addEventListener("click", () => toggleLic(false));
 $("btnCopyEmail").addEventListener("click", async () => {
   const e = cloud.acct.data && cloud.acct.data.email; if (!e) return;
