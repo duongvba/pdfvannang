@@ -132,12 +132,17 @@ input[type="text"]:focus-visible { outline: 2px solid var(--stamp); outline-offs
 .fin { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .nlast { display: inline-flex; gap: 6px; align-items: center; } .nlast input { width: 64px; }
 .fin2 { display: flex; flex-wrap: wrap; gap: 8px 14px; } .fin2 label { display: inline-flex; gap: 6px; align-items: center; } .fin2 input { width: 120px; }
 .nlast[hidden], .ncust[hidden] { display: none; }
-.fmtadv { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
-.fmtadv > summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 10px 12px; font-size: 14px; }
-.fmtadv > summary .ft { grid-column: 1; } .fmtadv > summary .fs { grid-column: 1; grid-row: 2; }
+.fmtadv { border: 1px solid color-mix(in srgb, var(--stamp) 28%, var(--line)); border-radius: 10px; background: color-mix(in srgb, var(--stamp) 3%, var(--sheet)); }
+.fmtadv > summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1px 12px; align-items: center; padding: 10px 12px; font-size: 14px; border-radius: 10px; transition: background .15s; }
+.fmtadv > summary:hover { background: color-mix(in srgb, var(--stamp) 6%, transparent); }
+.fmtadv > summary .fi { grid-row: 1 / span 2; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--stamp); background: color-mix(in srgb, var(--stamp) 12%, transparent); }
+.fmtadv > summary .ft { grid-column: 2; } .fmtadv > summary .fs { grid-column: 2; grid-row: 2; }
+.fmtadv > summary .fgo { grid-column: 3; grid-row: 1 / span 2; font: 600 13px var(--font-body); color: var(--stamp); border: 1px solid color-mix(in srgb, var(--stamp) 40%, var(--line)); background: var(--sheet); padding: 6px 12px; border-radius: 8px; white-space: nowrap; }
+.fmtadv > summary .fgo::after { content: "▾"; display: inline-block; margin-left: 6px; transition: transform .15s; }
+.fmtadv[open] > summary .fgo { background: var(--stamp); color: #fff; border-color: var(--stamp); } .fmtadv[open] > summary .fgo::after { transform: rotate(180deg); }
 .fmtadv > summary::-webkit-details-marker { display: none; }
-.fmtadv > summary::after { content: "▾"; grid-column: 2; grid-row: 1 / span 2; color: var(--muted); transition: transform .15s; } .fmtadv[open] > summary::after { transform: rotate(180deg); }
 .fmtadv .ft { font-weight: 700; } .fmtadv .fs { color: var(--muted); font-size: 13px; } .fmtadv .fs.on { color: var(--stamp); font-weight: 600; }
+.psrc.real { color: var(--ok); font-style: normal; font-weight: 600; }
 .fmtadv[open] > summary { border-bottom: 1px solid var(--line); }
 .fmtadv > .fmtbox, .fmtadv > .presetsave { margin: 10px 12px; } .presetsave { display: flex; justify-content: flex-end; }
 .fmtadv[hidden] { display: none; }
@@ -521,7 +526,7 @@ body.modal-open { overflow: hidden; }
           <option value=".">Dấu chấm ( . )</option>
         </select>
       </div>
-      <details class="fmtadv" id="fmtAdv"><summary><span class="ft">⚙ Tùy chỉnh định dạng</span><span class="fs" id="fmtSum">ngày, số hóa đơn, tên đơn vị…</span></summary>
+      <details class="fmtadv" id="fmtAdv"><summary><span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span><span class="ft">Tùy chỉnh định dạng tên file</span><span class="fs" id="fmtSum">Kiểu ngày, rút gọn tên, bỏ dấu, thêm tiền tố…</span><span class="fgo">Tùy chỉnh</span></summary>
       <div class="fmtbox" id="fmtbox">
         <div class="fmtrow" data-for="ngay"><label for="fmtNgay">Ngày hóa đơn</label>
           <select id="fmtNgay"><option value="dd-mm-yyyy">07-10-2025</option><option value="yyyymmdd">20251007 (năm tháng ngày)</option><option value="yyyy-mm-dd">2025-10-07</option><option value="dd.mm.yyyy">07.10.2025</option><option value="ddmmyyyy">07102025</option><option value="yyyy.mm.dd">2025.10.07</option><option value="custom">✎ Tự thiết lập…</option></select>
@@ -867,6 +872,19 @@ async function pickFiles(list) {
     : `${fs.length} file PDF ${sz} (${esc(fs.slice(0, 3).map((f) => f.name).join(", "))}${fs.length > 3 ? ", …" : ""})`;
   setStatus("Đã chọn file. Bấm \"Thử 10 hóa đơn đầu\" để kiểm tra trước.");
   setBar(0); lock(false);
+  peekFirst(state.files[0]);
+}
+/* đọc nhanh trang đầu để phần "Tên file sẽ là" dùng thông tin hóa đơn thật (bản scan thì giữ ví dụ) */
+async function peekFirst(f) {
+  try {
+    const pdf = await pdfjsLib.getDocument({ data: f.bytes.slice() }).promise;
+    const page = await pdf.getPage(1), txt = await pageLines(page);
+    if (!isImagePage(txt)) {
+      const info = parseInvoice(txt);
+      if (state.files[0] === f && (info.donvi || info.so)) { previewInfo = info; updatePreview(); }
+    }
+    pdf.destroy();
+  } catch {}
 }
 const drop = $("drop");
 drop.addEventListener("click", () => $("fileInput").click());
@@ -912,7 +930,7 @@ function fmtSummary() {
   if (picked.includes("mst") && F.mst === "last") a.push(`MST ${F.mstN} số cuối`);
   if (picked.includes("donvi")) { if (F.short) a.push("bỏ loại hình công ty"); if (F.noacc) a.push("bỏ dấu"); if (F.max) a.push(`tối đa ${F.max} ký tự`); }
   if (F.pre || F.suf) a.push("thêm chữ cố định");
-  const el = $("fmtSum"); el.textContent = a.length ? "Đang dùng: " + a.join(", ") : "ngày, số hóa đơn, tên đơn vị… (đang để mặc định)"; el.classList.toggle("on", a.length > 0);
+  const el = $("fmtSum"); el.textContent = a.length ? "Đang dùng: " + a.join(", ") : "Kiểu ngày, rút gọn tên, bỏ dấu, thêm tiền tố…"; el.classList.toggle("on", a.length > 0);
 }
 const nameState = () => ({ tpl: $("tpl").value, sep: $("sep").value, fmt: { ...NAMEFMT } });
 function saveNameState() { lsSet("tachpdf_name", JSON.stringify(nameState())); }
@@ -939,7 +957,7 @@ function updatePreview() {
   const info = previewInfo || SAMPLE;
   const tpl = $("tpl").value.trim();
   $("pfile").textContent = tpl ? makeName(tpl, info) + ".pdf" : "Chưa chọn thông tin nào";
-  $("psrc").textContent = previewInfo ? "theo hóa đơn đầu tiên trong file của bạn" : "ví dụ minh họa";
+  $("psrc").textContent = previewInfo ? "✓ theo hóa đơn đầu tiên trong file của bạn" : "ví dụ minh họa"; $("psrc").classList.toggle("real", !!previewInfo);
 }
 $("opts").addEventListener("click", (e) => {
   const b = e.target.closest(".opt"); if (!b || b.disabled) return;
