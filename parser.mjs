@@ -114,7 +114,8 @@ function labelsFor(extra) {
  */
 export function parseInvoice(text, extra) {
   const L = labelsFor(extra);
-  const t = String(text).normalize("NFC");
+  // một số phần mềm (ACCONLINE…) in số giãn từng chữ: "Số: 0 0 0 0 0 0 4 8" → "00000048"
+  const t = String(text).normalize("NFC").replace(/(?<![\d.,])\d(?: \d){4,}(?![\d.,])/g, (x) => x.replace(/ /g, ""));
   const ft = fold(t);
 
   // Số hóa đơn: "Số:", "Số HĐ:", "Số hóa đơn:" theo sau là >= 5 chữ số
@@ -150,8 +151,23 @@ export function parseInvoice(text, extra) {
     const m = f.v.match(new RegExp(MONEY_RE + "(?![\\d%])"));
     return m ? parseMoney(m[1]) : null;
   };
-  const tienhang = money(L.tienhang), thue = money(L.thue), tong = money(L.tong);
-  const ts = ft.match(/thue suat(?: gtgt)?[ \t]*[:;.]?[ \t]*(\d{1,2}|kct|kkknt)[ \t]*%?/);
+  let tienhang = money(L.tienhang), thue = money(L.thue), tong = money(L.tong);
+  // dòng tổng dạng bảng "Tổng cộng tiền thanh toán:  1.851.852   148.148   2.000.000" → chưa thuế · thuế · tổng
+  const tl = [...ft.matchAll(/^.*tong cong(?: tien thanh toan| thanh toan)?\b.*$/gm)].pop();
+  if (tl) {
+    const raw = t.slice(tl.index, tl.index + tl[0].length);
+    const nums = [...raw.matchAll(new RegExp(MONEY_RE + "(?![\\d%])", "g"))].map((m) => parseMoney(m[1])).filter((n) => n !== null);
+    if (nums.length >= 3) {
+      const [a, b, c] = nums.slice(-3);
+      if (Math.abs(a + b - c) <= Math.max(2, c * 0.001)) { tienhang = a; thue = b; tong = c; }
+    }
+  }
+  // thuế suất: ưu tiên dòng tổng hợp theo thuế suất có tiền khác 0 ("…thuế suất 8%   8%   1.851.852 …")
+  let ts = null;
+  for (const m of ft.matchAll(/thue suat (\d{1,2})%[^\n]*/g)) {
+    if (/[1-9]/.test(m[0].replace(/thue suat \d{1,2}%\s*\d{1,2}%/, ""))) { ts = [m[0], m[1]]; break; }
+  }
+  if (!ts) ts = ft.match(/thue suat(?: gtgt)?[ \t]*[:;.]?[ \t]*(\d{1,2}|kct|kkknt)[ \t]*%?/);
 
   return {
     so, kyhieu: kh.v.split(/\s+/)[0] || "", ngay, donvi, mst,
