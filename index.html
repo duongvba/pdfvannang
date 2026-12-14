@@ -489,7 +489,7 @@ body.modal-open { overflow: hidden; }
     <nav class="crumb" id="crumb" hidden aria-label="Điều hướng"><a href="#" id="backHome">← Tất cả công cụ</a>
       <label class="jump"><span class="sr">Chuyển sang công cụ khác</span><select id="toolJump" aria-label="Chuyển sang công cụ khác"></select></label></nav>
     <h1 id="appTitle">Tách hóa đơn PDF <span>theo tên đơn vị</span></h1>
-    <p class="sub" id="appSub">Thả file PDF gồm nhiều hóa đơn. Mỗi hóa đơn được tách thành một file riêng, đặt tên theo dòng "Tên đơn vị" in trên hóa đơn, rồi tải về một file ZIP.</p>
+    <p class="sub" id="appSub">Thả file PDF gồm nhiều hóa đơn. Mỗi hóa đơn được tách thành một file riêng, đặt tên theo số, ngày, người mua hoặc người bán in trên hóa đơn, rồi tải về một file ZIP.</p>
     <p class="trust" title="Trang chạy trên trình duyệt: file bạn chọn được xử lý tại máy bạn, không gửi lên máy chủ nào.">🔒 File được xử lý ngay trên máy bạn, không tải lên máy chủ</p>
   </header>
 
@@ -576,7 +576,7 @@ body.modal-open { overflow: hidden; }
           <label for="tpl">Mẫu tên</label>
           <input type="text" id="tpl" value="{so}_{donvi}" spellcheck="false">
         </div>
-        <p class="note">Có thể gõ thêm chữ cố định, ví dụ <code>HD_{so}_{donvi}</code>. Các mã: {so} {donvi} {mst} {ngay} {kyhieu} {donviban} {mstban}. Cách hiện ngày, số và tên đơn vị theo phần định dạng ở trên.</p>
+        <p class="note">Có thể gõ thêm chữ cố định, ví dụ <code>HD_{so}_{donvi}</code>. Các mã: {so} {donvi} {mst} {ngay} {kyhieu} {donviban} {mstban}. Cách hiện ngày, số, tên công ty theo phần định dạng ở trên.</p>
         <p class="note"><b>Nhãn bổ sung cho mẫu hóa đơn khác</b> (không bắt buộc). Tool đã nhận sẵn nhãn của MISA, VNPT, Viettel, BKAV… Nếu mẫu của bạn ghi khác, gõ đúng chữ in trên hóa đơn, nhiều nhãn cách nhau bằng dấu phẩy.</p>
         <div class="lblgrid">
           <label for="lbDonvi">Tên khách / đơn vị mua</label><input type="text" id="lbDonvi" placeholder="VD: Bên nhận, Đơn vị nhận hàng">
@@ -614,7 +614,7 @@ body.modal-open { overflow: hidden; }
     <div class="checks" id="checks" hidden></div>
     <div class="tablewrap">
       <table>
-        <thead><tr><th>#</th><th>Số HĐ</th><th>Tên đơn vị</th><th>MST</th><th>Tổng tiền</th><th>Trang</th><th>Tên file</th><th>Trạng thái</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Số HĐ</th><th>Tên người mua</th><th>MST người mua</th><th>Tổng tiền</th><th>Trang</th><th>Tên file</th><th>Trạng thái</th><th></th></tr></thead>
         <tbody id="tbody">
           <tr class="example"><td class="num">1</td><td class="mono">00000123</td><td>CÔNG TY TNHH MẪU THỬ A</td><td class="mono">0123456789</td><td class="money">12.500.000</td><td class="num">1</td><td class="mono">00000123_CÔNG TY TNHH MẪU THỬ A.pdf</td><td>Ví dụ</td><td></td></tr>
           <tr class="example"><td class="num">2</td><td class="mono">00000124</td><td>CỬA HÀNG VĂN PHÒNG PHẨM B</td><td class="mono">0987654321</td><td class="money">3.240.000</td><td class="num">2</td><td class="mono">00000124_CỬA HÀNG VĂN PHÒNG PHẨM B.pdf</td><td>Ví dụ</td><td></td></tr>
@@ -1741,7 +1741,7 @@ const GROUPS = [
 ];
 const VIEWS = {
   home: { el: "viewHome", hash: "", title: 'Bộ công cụ PDF <span>cho văn phòng</span>', sub: "Chọn một công cụ để bắt đầu. Mỗi công cụ đều có nút thử với file mẫu." },
-  tach: { el: "viewTach", hash: "#tach-hoa-don", name: "Tách hóa đơn PDF", desc: "Tách file nhiều hóa đơn, đặt tên theo đơn vị, lập bảng kê Excel.", title: 'Tách hóa đơn PDF <span>theo tên đơn vị</span>', sub: 'Thả file PDF gồm nhiều hóa đơn. Mỗi hóa đơn được tách thành một file riêng, đặt tên theo dòng "Tên đơn vị" in trên hóa đơn, rồi tải về một file ZIP.' },
+  tach: { el: "viewTach", hash: "#tach-hoa-don", name: "Tách hóa đơn PDF", desc: "Tách file nhiều hóa đơn, đặt tên theo người mua/người bán, lập bảng kê Excel.", title: 'Tách hóa đơn PDF <span>theo tên đơn vị</span>', sub: 'Thả file PDF gồm nhiều hóa đơn. Mỗi hóa đơn được tách thành một file riêng, đặt tên theo số, ngày, người mua hoặc người bán in trên hóa đơn, rồi tải về một file ZIP.' },
   xml: { el: "viewXml", hash: "#hoa-don-xml", name: "Đọc hóa đơn XML", desc: "Đọc hàng loạt XML: bảng kê Excel, mã tra cứu, link tra cứu từng hóa đơn.", isNew: true, title: 'Đọc hóa đơn XML <span>ra bảng kê Excel</span>', sub: "Thả hàng loạt file XML, file ZIP hoặc cả thư mục. Ra bảng kê, mã tra cứu, đơn vị phát hành, link tra cứu, chi tiết hàng hóa, phát hiện hóa đơn trùng và số liệu lệch." },
   nhan: { el: "viewNhan", hash: "#tach-theo-nhan", name: "Tách theo nhãn", desc: "Tách phiếu lương, giấy báo… đặt tên theo họ tên, mã nhân viên.", title: 'Tách PDF <span>theo nhãn tự chọn</span>', sub: "Tách phiếu lương, giấy báo, chứng chỉ… thành từng file, đặt tên theo thông tin bạn chọn (họ tên, mã nhân viên…)." },
   ghep: { el: "viewGhep", hash: "#ghep-sap-xep", name: "Ghép & sắp xếp trang", desc: "Ghép nhiều PDF và ảnh, kéo thả đổi thứ tự, xoay, xóa trang.", isNew: true, title: 'Ghép & sắp xếp <span>trang PDF</span>', sub: "Thêm nhiều file PDF hoặc ảnh, kéo thả để sắp xếp, xoay hoặc xóa từng trang, rồi xuất ra một file PDF." },
