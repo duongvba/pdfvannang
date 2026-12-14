@@ -20,6 +20,8 @@ export function fold(t) {
 export const DEFAULT_LABELS = {
   donvi: [
     "ten don vi(?! ban)",
+    "(?<=^|\\n)don vi(?= *\\(| *:)",
+    "ten cong ty(?! ban)",
     "don vi mua(?: hang)?",
     "ten (?:cong ty|to chuc) mua",
     "ten khach hang",
@@ -83,6 +85,7 @@ function findField(t, ft, regs, from = 0, opts = {}) {
       const p = v.indexOf("   "); if (p >= 0) v = v.slice(0, p);
       v = v.trim().replace(/^[:;.\-|_ ]+|[:;.\-|_ ]+$/g, "");
       if (opts.need && !opts.need.test(v)) continue;
+      if (opts.reject && opts.reject.test(fold(v))) continue;
       if (opts.skipLine) { const ls = ft.lastIndexOf("\n", m.index) + 1, le = ft.indexOf("\n", m.index); if (opts.skipLine.test(ft.slice(ls, le < 0 ? undefined : le))) continue; }
       const hit = { v, end: m.index + m[0].length, at: m.index };
       if (opts.last) { if (!best || hit.at > best.at) best = hit; }
@@ -119,20 +122,22 @@ export function parseInvoice(text, extra) {
   const ft = fold(t);
 
   // Số hóa đơn: "Số:", "Số HĐ:", "Số hóa đơn:" theo sau là >= 5 chữ số
-  const mSo = ft.match(new RegExp("\\bso(?: (?:hd|hoa don))?" + PAREN + "[ \\t]*[:;.]?[ \\t]*([0-9o]{5,})\\b"));
+  // hóa đơn máy tính tiền / số ngắn ("Số: 6", "Số (No.): 102") thì bắt buộc có dấu ":" để không nhầm "Số 123 Nguyễn…"
+  const mSo = ft.match(new RegExp("\\bso(?: (?:hd|hoa don))?" + PAREN + "[ \\t]*[:;.]?[ \\t]*([0-9o]{5,})\\b"))
+    || ft.match(new RegExp("\\bso(?: (?:hd|hoa don))?" + PAREN + "[ \\t]*:[ \\t]*(\\d{1,4})(?![\\d./,-])"));
   const so = mSo ? mSo[1].replace(/o/g, "0") : "";
 
   // Ngày: "Ngày 30 tháng 09 năm 2022" hoặc "Ngày lập: 30/09/2022"
   let ngay = "";
-  const P = PAREN + "\\s*";
+  const P = PAREN + "\\s*:?\\s*";
   const d1 = ft.match(new RegExp("ngay" + P + "(\\d{1,2})\\s+thang" + P + "(\\d{1,2})\\s+nam" + P + "(\\d{4})"));
-  const d2 = ft.match(new RegExp("ngay(?: lap| hoa don| xuat)?" + PAREN + "[ \\t]*[:;.]?[ \\t]*(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})"));
+  const d2 = ft.match(new RegExp("ngay(?: lap| hoa don| xuat|/thang/nam)?" + PAREN + "[ \\t]*[:;.]?[ \\t]*(\\d{1,2}) ?[/.-] ?(\\d{1,2}) ?[/.-] ?(\\d{4})"));
   const d = d1 || d2;
   if (d) ngay = `${d[1].padStart(2, "0")}-${d[2].padStart(2, "0")}-${d[3]}`;
 
   const kh = findField(t, ft, L.kyhieu);
   const dv = findField(t, ft, L.donvi, 0, { need: /\S{2,}/ });
-  const nm = findField(t, ft, L.nguoimua, 0, { need: /^[^(\[]\S/ });
+  const nm = findField(t, ft, L.nguoimua, 0, { need: /^[^(\[]\S/, reject: /^nguoi (?:ban|mua)|^\(?ky/ });
   let donvi = dv.v, mst = "";
   const fromBuyer = dv.v ? dv.end : nm.v ? nm.end : -1;
   if (fromBuyer >= 0) {
