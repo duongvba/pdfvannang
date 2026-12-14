@@ -10,9 +10,14 @@ const CSS = `
 .advlbl > summary { cursor: pointer; font: 600 13.5px var(--font-body); color: var(--muted); }
 .fp-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .fp-head b { font: 600 14px var(--font-body); } .fp-head small { color: var(--muted); font-size: 12.5px; }
-.fp-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.fp-wrap { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+.fp-pv { display: grid; gap: 6px; min-width: 0; }
+.fp-zoom { display: flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); }
+.fp-zoom button { border: 1px solid var(--line); background: var(--sheet); color: var(--ink); border-radius: 7px; min-width: 30px; height: 28px; cursor: pointer; font: 600 13px var(--font-body); padding: 0 8px; }
+.fp-zoom button:hover { border-color: var(--stamp); } .fp-zoom b { min-width: 42px; text-align: center; color: var(--ink); }
 @media (max-width: 760px) { .fp-wrap { grid-template-columns: minmax(0, 1fr); } }
-.fp-page { position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: auto; max-height: 520px; background: #fff; }
+.fp-page { position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: auto; max-height: min(78vh, 980px); background: #fff; }
+.fp-page .fp-in { position: relative; width: max-content; }
 .fp-page canvas { display: block; }
 .fp-ov { position: absolute; left: 0; top: 0; }
 .fp-cell { position: absolute; border: 1px solid transparent; border-radius: 3px; background: transparent; cursor: pointer; padding: 0; }
@@ -21,7 +26,8 @@ const CSS = `
 .fp-cell.on::after { content: attr(data-n); position: absolute; right: -8px; top: -9px; min-width: 16px; height: 16px; border-radius: 8px; background: #b83227; color: #fff; font: 700 10px/16px var(--font-body); text-align: center; padding: 0 3px; }
 .fp-side { display: grid; gap: 10px; min-width: 0; }
 .fp-t { font: 600 12px var(--font-body); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
-.fp-sug { display: flex; flex-wrap: wrap; gap: 6px; }
+.fp-sug { display: flex; flex-wrap: wrap; gap: 6px; max-height: 330px; overflow: auto; }
+.fp-more { border: 0; background: none; color: var(--stamp); font: 600 12.5px var(--font-body); cursor: pointer; padding: 4px 2px; }
 .fp-sug button { display: grid; text-align: left; gap: 1px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); color: var(--ink); cursor: pointer; max-width: 100%; }
 .fp-sug button:hover { border-color: var(--stamp); }
 .fp-sug button.on { border-color: #b83227; background: color-mix(in srgb, #b83227 8%, var(--sheet)); }
@@ -74,7 +80,7 @@ async function readCells(page) {
   }
   return { text: out.map((l) => l.text).join("\n"), lines: out };
 }
-const clean = (x) => String(x).trim().replace(/^[:;.\-|_ ]+|[:;.\-|_ ]+$/g, "");
+const clean = (x) => String(x).trim().replace(/^[:;.\-|_ ]+|[:;.\-|_ ]+$/g, "").replace(/(?<![\d.,])\d(?: \d){4,}(?![\d.,])/g, (d) => d.replace(/ /g, ""));
 const labelish = (t) => { const s = clean(t); return s.length >= 2 && s.length <= 45 && /\p{L}/u.test(s) && (s.match(/\d/g) || []).length <= 3 && !/^\d/.test(s); };
 
 export function createPicker(D, host, opts = {}) {
@@ -84,7 +90,8 @@ export function createPicker(D, host, opts = {}) {
   host.innerHTML = `<div class="fp">
     <div class="fp-head"><b>Bấm vào thông tin trên trang để đặt tên file</b><small>VD: bấm vào mã nhân viên rồi bấm vào họ tên. Hoặc chọn nhanh ở phần Gợi ý.</small></div>
     <div class="fp-wrap">
-      <div class="fp-page" id="${id}Page"><canvas id="${id}Cv"></canvas><div class="fp-ov" id="${id}Ov"></div></div>
+      <div class="fp-pv"><div class="fp-zoom"><button type="button" id="${id}Zo" title="Thu nhỏ">−</button><b id="${id}Zv">100%</b><button type="button" id="${id}Zi" title="Phóng to">+</button><button type="button" id="${id}Zf">Vừa khung</button><span>· bấm vào ô thông tin trên trang để chọn</span></div>
+      <div class="fp-page" id="${id}Page"><div class="fp-in"><canvas id="${id}Cv"></canvas><div class="fp-ov" id="${id}Ov"></div></div></div></div>
       <div class="fp-side">
         <div><div class="fp-t">Gợi ý</div><div class="fp-sug" id="${id}Sug"></div></div>
         <div><div class="fp-t">Tên file gồm</div><div class="fp-chips" id="${id}Chips"></div></div>
@@ -186,46 +193,76 @@ export function createPicker(D, host, opts = {}) {
   E("Stt").addEventListener("click", () => { if (!st.chips.some((c) => c.t === "stt")) st.chips.unshift({ t: "stt" }); render(); });
   if (opts.tengoc) E("Goc").addEventListener("click", () => { if (!st.chips.some((c) => c.t === "goc")) st.chips.unshift({ t: "goc" }); render(); });
   E("Sep").addEventListener("change", render); E("Pre").addEventListener("input", render);
-  E("Sug").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) toggle(st.fields.get(b.dataset.fk)); });
+  E("Sug").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.more) return showSug(true); toggle(st.fields.get(b.dataset.fk)); });
   E("Ov").addEventListener("click", (e) => { const b = e.target.closest(".fp-cell"); if (b) toggle(st.fields.get(b.dataset.fk)); });
 
-  async function load(bytes) {
-    st.chips = []; st.fields.clear(); st.pages = []; st.sample = [];
+  function showSug(all) {
+    const sug = st.sug || [], N = 10;
+    E("Sug").innerHTML = sug.length ? (all ? sug : sug.slice(0, N)).map((f) => `<button type="button" data-fk="${esc(keyOf(f))}"><b>${esc(f.value)}</b><small>${esc(nameOf(f))}</small></button>`).join("")
+      + (!all && sug.length > N ? `<button type="button" class="fp-more" data-more="1">+ ${sug.length - N} thông tin khác…</button>` : "")
+      : '<span class="fp-empty">Không thấy thông tin nào thay đổi giữa các trang (mã, họ tên…). Có thể file chỉ là hồ sơ của 1 người, hoặc dùng mục "Gõ nhãn bằng tay".</span>';
+    render();
+  }
+  /* vẽ trang 1 theo mức phóng, đặt lại các ô bấm được */
+  async function draw() {
+    const page = st.page1; if (!page) return;
+    const box = E("Page"), base = page.getViewport({ scale: 1 });
+    const fit = Math.max(0.6, ((box.clientWidth || 600) - 4) / base.width);
+    const scale = fit * st.zoom;
+    const vp = page.getViewport({ scale }), cv = E("Cv"), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr); cv.style.width = vp.width + "px"; cv.style.height = vp.height + "px";
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (st.rtask) try { st.rtask.cancel(); } catch {}
+    st.rtask = page.render({ canvasContext: ctx, viewport: vp });
+    try { await st.rtask.promise; } catch { return; }
+    const T = vp.transform, P = (x, y) => [T[0] * x + T[2] * y + T[4], T[1] * x + T[3] * y + T[5]];
+    E("Ov").style.width = vp.width + "px"; E("Ov").style.height = vp.height + "px";
+    E("Ov").innerHTML = st.cells.map(({ key, f, c }) => {
+      const [x0, yTop] = P(c.x0, c.y + c.h * 0.95), [x1, yBot] = P(c.x1, c.y - c.h * 0.28);
+      return `<button type="button" class="fp-cell" data-fk="${esc(key)}" title="${esc(f.value)} (${esc(nameOf(f))})" style="left:${Math.min(x0, x1) - 2}px;top:${Math.min(yTop, yBot) - 2}px;width:${Math.abs(x1 - x0) + 4}px;height:${Math.abs(yBot - yTop) + 4}px"></button>`;
+    }).join("");
+    E("Zv").textContent = Math.round(st.zoom * 100) + "%";
+    render();
+  }
+  const zoomTo = (z) => { st.zoom = Math.min(3, Math.max(0.5, Math.round(z * 100) / 100)); draw(); };
+  E("Zi").addEventListener("click", () => zoomTo((st.zoom || 1) + 0.25));
+  E("Zo").addEventListener("click", () => zoomTo((st.zoom || 1) - 0.25));
+  E("Zf").addEventListener("click", () => zoomTo(1));
+  E("Page").addEventListener("wheel", (e) => { if (!e.ctrlKey) return; e.preventDefault(); zoomTo((st.zoom || 1) * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); }, { passive: false });
+  let rz; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => st.page1 && draw(), 200); }).observe(E("Page"));
+
+  async function load(bytes, extra = []) {
+    if (st.task) { try { await st.task.destroy(); } catch {} st.task = null; st.page1 = null; }
+    st.chips = []; st.fields.clear(); st.pages = []; st.sample = []; st.cells = []; st.sug = [];
     E("Sug").innerHTML = '<span class="fp-empty">Đang đọc trang…</span>'; E("Ov").innerHTML = ""; E("Out").innerHTML = "";
     let task;
     try {
       task = D.pdfjsLib.getDocument({ data: bytes.slice() });
       const pdf = await task.promise, n = Math.min(pdf.numPages, 6);
       for (let p = 1; p <= n; p++) { const pg = await pdf.getPage(p); const r = await readCells(pg); st.pages.push(r); st.sample.push(r.text); if (p > 1) pg.cleanup(); }
+      // file ít trang (mỗi file 1 hóa đơn/1 phiếu): lấy thêm trang 1 của vài file khác để biết thông tin nào thay đổi
+      for (const eb of extra.slice(0, Math.max(0, 6 - n))) {
+        try { const t2 = D.pdfjsLib.getDocument({ data: eb.slice() }), d2 = await t2.promise; st.sample.push((await readCells(await d2.getPage(1))).text); await t2.destroy(); } catch {}
+      }
       if (D.isImagePage(st.pages[0].text)) {
         E("Sug").innerHTML = '<span class="fp-empty">File scan (ảnh chụp): chưa bấm chọn được trên trang. Dùng mục "Gõ nhãn bằng tay" bên dưới.</span>';
         await task.destroy(); render(); return;
       }
-      // vẽ trang 1
-      const page = await pdf.getPage(1), box = E("Page");
-      const base = page.getViewport({ scale: 1 }), scale = Math.min(2.2, Math.max(0.9, (box.clientWidth || 520) / base.width));
-      const vp = page.getViewport({ scale }), cv = E("Cv"), dpr = Math.min(2, window.devicePixelRatio || 1);
-      cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr); cv.style.width = vp.width + "px"; cv.style.height = vp.height + "px";
-      const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      await page.render({ canvasContext: ctx, viewport: vp }).promise;
-      const T = vp.transform, P = (x, y) => [T[0] * x + T[2] * y + T[4], T[1] * x + T[3] * y + T[5]];
       // ô bấm được + gợi ý
-      const sug = [], html = [];
+      st.page1 = await pdf.getPage(1); st.cells = [];
+      const sug = [];
       st.pages[0].lines.forEach((line) => line.cells.forEach((c, k) => {
         const f = fieldOf(line, k); if (!f || !varies(f) || printed(f.value)) return;
         const key = keyOf(f); if (st.fields.has(key)) return;
-        st.fields.set(key, f);
-        const [x0, yTop] = P(c.x0, c.y + c.h * 0.95), [x1, yBot] = P(c.x1, c.y - c.h * 0.28);
-        html.push(`<button type="button" class="fp-cell" data-fk="${esc(key)}" title="${esc(f.value)} (${esc(nameOf(f))})" style="left:${Math.min(x0, x1) - 2}px;top:${Math.min(yTop, yBot) - 2}px;width:${Math.abs(x1 - x0) + 4}px;height:${Math.abs(yBot - yTop) + 4}px"></button>`);
-        sug.push(f);
+        st.fields.set(key, f); st.cells.push({ key, f, c }); sug.push(f);
       }));
-      E("Ov").style.width = vp.width + "px"; E("Ov").style.height = vp.height + "px"; E("Ov").innerHTML = html.join("");
       const money = (v) => /\d{1,3}([.,]\d{3})+/.test(v) || /^[\d\s.,%/-]+$/.test(v);
-      const score = (f) => (KEYS.test(fold(f.label)) ? 2 : 0) + (money(f.value) ? -3 : 0) + (f.label.length > 30 ? -1 : 0);
+      const isMst = (f) => /^\d{10}(?:-?\d{3})?$/.test(f.value.replace(/\s/g, "")) || /ma so thue|\bmst\b|tax ?code/.test(fold(f.label));
+      const score = (f) => (isMst(f) ? 3 : 0) + (KEYS.test(fold(f.label)) ? 2 : 0) + (money(f.value) && !isMst(f) ? -3 : 0) + (f.label.length > 30 ? -1 : 0);
       sug.sort((a, b) => score(b) - score(a));
-      E("Sug").innerHTML = sug.length ? sug.slice(0, 8).map((f) => `<button type="button" data-fk="${esc(keyOf(f))}"><b>${esc(f.value)}</b><small>${esc(nameOf(f))}</small></button>`).join("")
-        : '<span class="fp-empty">Không thấy thông tin nào thay đổi giữa các trang (mã, họ tên…). Có thể file chỉ là hồ sơ của 1 người, hoặc dùng mục "Gõ nhãn bằng tay".</span>';
-      page.cleanup(); await task.destroy();
+      st.sug = sug; showSug(false);
+      st.zoom = 1; await draw();
+      st.task = task;
     } catch (e) { console.error(e); E("Sug").innerHTML = '<span class="fp-empty">Không đọc được trang 1 của file này.</span>'; try { task && task.destroy(); } catch {} }
     render();
   }

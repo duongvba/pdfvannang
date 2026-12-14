@@ -27,6 +27,12 @@ export const DEFAULT_LABELS = {
     "ten khach hang",
     "ben mua",
   ],
+  donviban: [
+    "(?:ten )?don vi ban(?: hang)?",
+    "ten (?:cong ty|to chuc|nguoi) ban(?: hang)?",
+    "nguoi ban(?: hang)?",
+    "ben ban",
+  ],
   nguoimua: ["ho (?:va )?ten nguoi mua(?: hang)?", "nguoi mua hang", "ten nguoi mua"],
   mst: ["ma so thue", "\\bmst\\b"],
   kyhieu: ["ky hieu(?: hoa don)?"],
@@ -65,7 +71,7 @@ export function parseMoney(s) {
 }
 
 /* phần tiếng Anh trong ngoặc của hóa đơn song ngữ: "(Date)", "(Tax code)", "(Company's name)"… */
-const PAREN = "(?:[ \\t]*\\([^()\\r\\n]{1,40}\\))?";
+const PAREN = "(?:[ \\t]*(?:\\([^()\\r\\n]{1,40}\\)|/[a-z][a-z .']{1,25}(?=[ \\t]*:)))?";
 /* dòng ghi chú của nhà cung cấp phần mềm hóa đơn (thường in dọc lề, có MST của họ) */
 const VENDOR_LINE = /phat hanh boi|phan mem hoa don|giai phap hoa don|cung cap (?:giai phap|dich vu|phan mem)|khoi tao tu phan mem|www\.|https?:|\bmisa\b|meinvoice|vnpt|viettel|easyinvoice|bkav|fast e-?invoice/;
 const MONEY_RE = "(-?\\d{1,3}(?:[.,]\\d{3})+(?:[.,]\\d{1,2})?|-?\\d+(?:[.,]\\d{1,2})?)";
@@ -136,8 +142,15 @@ export function parseInvoice(text, extra) {
   if (d) ngay = `${d[1].padStart(2, "0")}-${d[2].padStart(2, "0")}-${d[3]}`;
 
   const kh = findField(t, ft, L.kyhieu);
-  const dv = findField(t, ft, L.donvi, 0, { need: /\S{2,}/ });
+  let dv = findField(t, ft, L.donvi, 0, { need: /\S{2,}/ });
   const nm = findField(t, ft, L.nguoimua, 0, { need: /^[^(\[]\S/, reject: /^nguoi (?:ban|mua)|^\(?ky/ });
+  // mẫu ghi "Tên đơn vị" cho cả người bán lẫn người mua: lấy lần xuất hiện sau nhãn "người mua"
+  let sellerDv = null;
+  const nmLbl = ft.search(/ho (?:va )?ten nguoi mua|nguoi mua hang|ten nguoi mua|\bnguoi mua\b/);
+  if (dv.at >= 0 && nmLbl > dv.at) {
+    const dv2 = findField(t, ft, L.donvi, nmLbl, { need: /\S{2,}/ });
+    if (dv2.at >= 0 && !/\bstt\b|ten hang/.test(ft.slice(nmLbl, dv2.at))) { sellerDv = dv; dv = dv2; }
+  }
   let donvi = dv.v, mst = "";
   const fromBuyer = dv.v ? dv.end : nm.v ? nm.end : -1;
   if (fromBuyer >= 0) {
@@ -174,7 +187,25 @@ export function parseInvoice(text, extra) {
   }
   if (!ts) ts = ft.match(/thue suat(?: gtgt)?[ \t]*[:;.]?[ \t]*(\d{1,2}|kct|kkknt)[ \t]*%?/);
 
+  // Người bán: nhãn "Đơn vị bán hàng…" phía trên phần người mua; mẫu không có nhãn thì lấy dòng tên công ty đầu trang
+  const buyerAt = [sellerDv ? nmLbl : dv.at, nm.at].filter((x) => x >= 0).reduce((a, b) => Math.min(a, b), Infinity);
+  let donviban = "", mstban = "";
+  const sb = findField(t, ft, L.donviban, 0, { need: /\S{2,}/, reject: /^\(?(?:ky|seller|nguoi)/ });
+  let sellerEnd = -1;
+  if (sb.at >= 0 && sb.at < buyerAt) { donviban = sb.v; sellerEnd = sb.end; }
+  else if (sellerDv) { donviban = sellerDv.v; sellerEnd = sellerDv.end; }
+  else {
+    const head = ft.slice(0, buyerAt === Infinity ? 1500 : buyerAt);
+    const m = head.match(/(?:^|\n)[ \t]*((?:cong ?ty|tong cong ty|(?:doanh nghiep|ho kinh doanh|chi nhanh|ngan hang|truong|benh vien|hop tac xa|cua hang|nha thuoc)\b)[^\n]*)/);
+    if (m) { const st = m.index + m[0].length - m[1].length; donviban = t.slice(st, st + m[1].length).split("   ")[0].trim(); sellerEnd = st + m[1].length; }
+  }
+  if (sellerEnd >= 0) {
+    const ms = findField(t, ft, L.mst, sellerEnd, { need: /^[\doO][\doO\s-]{8,}/, skipLine: VENDOR_LINE });
+    if (ms.at >= 0 && ms.at < buyerAt) mstban = ms.v.replace(/[oO]/g, "0").replace(/[^\d-]/g, "").replace(/^-+|-+$/g, "");
+  }
+
   return {
+    donviban, mstban,
     so, kyhieu: kh.v.split(/\s+/)[0] || "", ngay, donvi, mst,
     tienhang, thue, tong, thuesuat: ts ? (/\d/.test(ts[1]) ? ts[1] + "%" : ts[1].toUpperCase()) : "",
     coNguoiMua: !!(dv.v || nm.v),

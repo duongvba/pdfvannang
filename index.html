@@ -53,7 +53,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 20px 20px 48px; display: grid
 main:has(#viewGhep:not([hidden]) #gpTools:not([hidden])), main:has(#viewSoSanh:not([hidden]) #ssResult:not([hidden])),
 main:has(#viewWord:not([hidden]) #cwWork:not([hidden])), main:has(#viewExcel:not([hidden]) #cxWork:not([hidden])),
 main:has(#viewChe:not([hidden]) #chReview:not([hidden])) { max-width: min(1800px, 100%); padding-left: 16px; padding-right: 16px; }
-main:has(#viewXml:not([hidden])), main:has(#viewTach:not([hidden])), main:has(#viewThongKe:not([hidden])) { max-width: min(1400px, 100%); }
+main:has(#viewXml:not([hidden])), main:has(#viewTach:not([hidden])), main:has(#viewThongKe:not([hidden])), main:has(#viewNhan:not([hidden])), main:has(#viewMatKhau:not([hidden])) { max-width: min(1400px, 100%); }
 main .pagehead .sub, main .pagehead p { max-width: 760px; }
 /* chế độ toàn màn hình dùng chung */
 .fsmode { position: fixed !important; inset: 0; z-index: 55; background: var(--paper); padding: 8px 10px; overflow: auto; margin: 0 !important; border-radius: 0 !important; }
@@ -511,10 +511,12 @@ body.modal-open { overflow: hidden; }
       </div>
       <div class="opts" id="opts" role="group" aria-label="Thông tin dùng để đặt tên file">
         <button class="opt" type="button" data-k="so" aria-pressed="false"><span class="n"></span>Số hóa đơn</button>
-        <button class="opt" type="button" data-k="donvi" aria-pressed="false"><span class="n"></span>Tên đơn vị</button>
+        <button class="opt" type="button" data-k="donvi" aria-pressed="false"><span class="n"></span>Tên người mua</button>
         <button class="opt" type="button" data-k="mst" aria-pressed="false"><span class="n"></span>MST người mua</button>
         <button class="opt" type="button" data-k="ngay" aria-pressed="false"><span class="n"></span>Ngày hóa đơn</button>
         <button class="opt" type="button" data-k="kyhieu" aria-pressed="false"><span class="n"></span>Ký hiệu</button>
+        <button class="opt" type="button" data-k="donviban" aria-pressed="false" title="Dùng cho hóa đơn mua vào"><span class="n"></span>Tên người bán</button>
+        <button class="opt" type="button" data-k="mstban" aria-pressed="false" title="Dùng cho hóa đơn mua vào"><span class="n"></span>MST người bán</button>
       </div>
       <div class="seprow">
         <label for="sep">Ngăn cách bằng</label>
@@ -545,10 +547,10 @@ body.modal-open { overflow: hidden; }
         <div class="fmtrow" data-for="so"><label for="fmtSo">Số hóa đơn</label>
           <span class="fin"><select id="fmtSo"><option value="keep">Giữ nguyên (00001048)</option><option value="trim">Bỏ số 0 đầu (1048)</option><option value="last">Chỉ lấy vài số cuối</option></select>
           <label class="nlast" id="soLastBox" hidden>lấy <input type="number" id="fmtSoN" min="1" max="12" value="4"> số cuối</label></span></div>
-        <div class="fmtrow" data-for="mst"><label for="fmtMst">MST người mua</label>
+        <div class="fmtrow" data-for="mst"><label for="fmtMst">Mã số thuế</label>
           <span class="fin"><select id="fmtMst"><option value="keep">Giữ nguyên</option><option value="last">Chỉ lấy vài số cuối</option></select>
           <label class="nlast" id="mstLastBox" hidden>lấy <input type="number" id="fmtMstN" min="1" max="14" value="4"> số cuối</label></span></div>
-        <div class="fmtrow" data-for="donvi"><span class="fl">Tên đơn vị</span>
+        <div class="fmtrow" data-for="donvi"><span class="fl">Tên công ty</span>
           <span class="fchk"><label><input type="checkbox" id="fmtShort"> Bỏ loại hình công ty <small>(CÔNG TY TNHH, CỔ PHẦN, CHI NHÁNH…)</small></label>
           <label><input type="checkbox" id="fmtNoAcc"> Bỏ dấu tiếng Việt</label>
           <label>Dài tối đa <select id="fmtMax"><option value="0">không giới hạn</option><option value="30">30 ký tự</option><option value="40">40 ký tự</option><option value="60">60 ký tự</option></select></label></span></div>
@@ -574,7 +576,7 @@ body.modal-open { overflow: hidden; }
           <label for="tpl">Mẫu tên</label>
           <input type="text" id="tpl" value="{so}_{donvi}" spellcheck="false">
         </div>
-        <p class="note">Có thể gõ thêm chữ cố định, ví dụ <code>HD_{so}_{donvi}</code>. Các mã: {so} {donvi} {mst} {ngay} {kyhieu}. Cách hiện ngày, số và tên đơn vị theo phần định dạng ở trên.</p>
+        <p class="note">Có thể gõ thêm chữ cố định, ví dụ <code>HD_{so}_{donvi}</code>. Các mã: {so} {donvi} {mst} {ngay} {kyhieu} {donviban} {mstban}. Cách hiện ngày, số và tên đơn vị theo phần định dạng ở trên.</p>
         <p class="note"><b>Nhãn bổ sung cho mẫu hóa đơn khác</b> (không bắt buộc). Tool đã nhận sẵn nhãn của MISA, VNPT, Viettel, BKAV… Nếu mẫu của bạn ghi khác, gõ đúng chữ in trên hóa đơn, nhiều nhãn cách nhau bằng dấu phẩy.</p>
         <div class="lblgrid">
           <label for="lbDonvi">Tên khách / đơn vị mua</label><input type="text" id="lbDonvi" placeholder="VD: Bên nhận, Đơn vị nhận hàng">
@@ -826,20 +828,20 @@ function fmtInfo(info) {
   else if (m) { const [, d, mo, y] = m; o.ngay = { "dd-mm-yyyy": `${d}-${mo}-${y}`, yyyymmdd: `${y}${mo}${d}`, "yyyy-mm-dd": `${y}-${mo}-${d}`, "dd.mm.yyyy": `${d}.${mo}.${y}`, ddmmyyyy: `${d}${mo}${y}`, "yyyy.mm.dd": `${y}.${mo}.${d}` }[NAMEFMT.ngay] || o.ngay; }
   if (o.so && NAMEFMT.so === "trim") o.so = String(o.so).replace(/^0+(?=\d)/, "");
   if (o.so && NAMEFMT.so === "last") o.so = String(o.so).slice(-Math.max(1, NAMEFMT.soN || 4));
-  if (o.mst && NAMEFMT.mst === "last") o.mst = String(o.mst).replace(/\D/g, "").slice(-Math.max(1, NAMEFMT.mstN || 4));
-  if (o.donvi) {
-    let v = o.donvi;
+  for (const k of ["mst", "mstban"]) if (o[k] && NAMEFMT.mst === "last") o[k] = String(o[k]).replace(/\D/g, "").slice(-Math.max(1, NAMEFMT.mstN || 4));
+  for (const k of ["donvi", "donviban"]) if (o[k]) {
+    let v = o[k];
     if (NAMEFMT.short) v = shortName(v);
     if (NAMEFMT.noacc) v = noAccent(v);
     if (NAMEFMT.max > 0 && v.length > NAMEFMT.max) v = v.slice(0, NAMEFMT.max).replace(/\s+\S*$/, "") || v.slice(0, NAMEFMT.max);
-    o.donvi = v.trim();
+    o[k] = v.trim();
   }
   return o;
 }
 function makeName(tpl, info0) {
   const info = fmtInfo(info0);
   for (const k of Object.keys(info)) if (typeof info[k] === "string") info[k] = info[k].replace(/[\\/:*?"<>|\r\n\t]/g, " ").replace(/\s+/g, " ").trim();
-  let s = tpl.replace(/\{(so|donvi|mst|kyhieu|ngay)\}/gi, (_, k) => info[k.toLowerCase()] || "");
+  let s = tpl.replace(/\{(so|donviban|mstban|donvi|mst|kyhieu|ngay)\}/gi, (_, k) => info[k.toLowerCase()] || "");
   s = s.replace(/[\\/:*?"<>|\r\n\t]/g, " ").replace(/\s+/g, " ").trim().replace(/^[_\-. ]+|[_\-. ]+$/g, "");
   if (s.length > 150) s = s.slice(0, 150).trim();
   return s || "KHONG_RO_TEN";
@@ -894,7 +896,7 @@ $("fileInput").addEventListener("change", (e) => pickFiles(e.target.files));
 ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", (e) => pickFiles(e.dataTransfer.files));
 /* ---------- chọn thông tin đặt tên ---------- */
-const SAMPLE = { so: "00000123", donvi: "CÔNG TY TNHH MẪU THỬ A", mst: "0123456789", ngay: "15-11-2026", kyhieu: "1C26TAA" };
+const SAMPLE = { so: "00000123", donvi: "CÔNG TY TNHH MẪU THỬ A", mst: "0123456789", ngay: "15-11-2026", kyhieu: "1C26TAA", donviban: "CÔNG TY TNHH MẪU BÁN B", mstban: "0987654321" };
 let picked = ["so", "donvi"];
 let previewInfo = null;
 function syncOpts() {
@@ -918,7 +920,7 @@ function renderNgayBuild() {
 }
 function syncFmt() {
   let any = false;
-  document.querySelectorAll("#fmtbox .fmtrow").forEach((r) => { const on = r.classList.contains("always") ? picked.length > 0 : picked.includes(r.dataset.for); r.hidden = !on; any = any || on; });
+  document.querySelectorAll("#fmtbox .fmtrow").forEach((r) => { const on = r.classList.contains("always") ? picked.length > 0 : picked.includes(r.dataset.for) || picked.includes(r.dataset.for + "ban"); r.hidden = !on; any = any || on; });
   $("fmtbox").classList.toggle("none", !any);
   $("fmtAdv").hidden = !picked.length;
   fmtSummary();
@@ -927,8 +929,8 @@ function fmtSummary() {
   const F = NAMEFMT, a = [];
   if (picked.includes("ngay") && F.ngay !== "dd-mm-yyyy") a.push("ngày " + (F.ngay === "custom" ? fmtDateTok(F.ngayTok || [], "07", "10", "2025") : { yyyymmdd: "20251007", "yyyy-mm-dd": "2025-10-07", "dd.mm.yyyy": "07.10.2025", ddmmyyyy: "07102025", "yyyy.mm.dd": "2025.10.07" }[F.ngay]));
   if (picked.includes("so") && F.so !== "keep") a.push(F.so === "trim" ? "bỏ số 0 đầu" : `số HĐ ${F.soN} số cuối`);
-  if (picked.includes("mst") && F.mst === "last") a.push(`MST ${F.mstN} số cuối`);
-  if (picked.includes("donvi")) { if (F.short) a.push("bỏ loại hình công ty"); if (F.noacc) a.push("bỏ dấu"); if (F.max) a.push(`tối đa ${F.max} ký tự`); }
+  if ((picked.includes("mst") || picked.includes("mstban")) && F.mst === "last") a.push(`MST ${F.mstN} số cuối`);
+  if (picked.includes("donvi") || picked.includes("donviban")) { if (F.short) a.push("bỏ loại hình công ty"); if (F.noacc) a.push("bỏ dấu"); if (F.max) a.push(`tối đa ${F.max} ký tự`); }
   if (F.pre || F.suf) a.push("thêm chữ cố định");
   const el = $("fmtSum"); el.textContent = a.length ? "Đang dùng: " + a.join(", ") : "Kiểu ngày, rút gọn tên, bỏ dấu, thêm tiền tố…"; el.classList.toggle("on", a.length > 0);
 }
@@ -942,7 +944,7 @@ function applyNameState(o) {
   $("fmtNgay").value = NAMEFMT.ngay; $("fmtSo").value = NAMEFMT.so; $("fmtShort").checked = !!NAMEFMT.short; $("fmtNoAcc").checked = !!NAMEFMT.noacc; $("fmtMax").value = String(NAMEFMT.max || 0);
   $("fmtSoN").value = NAMEFMT.soN || 4; $("fmtMst").value = NAMEFMT.mst || "keep"; $("fmtMstN").value = NAMEFMT.mstN || 4; $("fmtPre").value = NAMEFMT.pre || ""; $("fmtSuf").value = NAMEFMT.suf || "";
   $("soLastBox").hidden = NAMEFMT.so !== "last"; $("mstLastBox").hidden = NAMEFMT.mst !== "last"; renderNgayBuild();
-  picked = [...$("tpl").value.matchAll(/\{(so|donvi|mst|ngay|kyhieu)\}/gi)].map((m) => m[1].toLowerCase());
+  picked = [...$("tpl").value.matchAll(/\{(so|donviban|mstban|donvi|mst|ngay|kyhieu)\}/gi)].map((m) => m[1].toLowerCase());
   syncOpts(); updatePreview();
 }
 const presets = () => { try { return JSON.parse(lsGet("tachpdf_presets") || "[]"); } catch { return []; } };
@@ -1008,7 +1010,7 @@ $("presetDel").addEventListener("click", () => {
   ps.splice(i, 1); lsSet("tachpdf_presets", JSON.stringify(ps)); renderPresets();
 });
 $("tpl").addEventListener("input", () => {
-  picked = [...$("tpl").value.matchAll(/\{(so|donvi|mst|ngay|kyhieu)\}/gi)].map((m) => m[1].toLowerCase());
+  picked = [...$("tpl").value.matchAll(/\{(so|donviban|mstban|donvi|mst|ngay|kyhieu)\}/gi)].map((m) => m[1].toLowerCase());
   syncOpts(); updatePreview(); saveNameState();
 });
 syncOpts(); updatePreview();
@@ -1578,13 +1580,14 @@ async function run(limit) {
     setStatus("Đang lập bảng kê Excel…");
     const cols = [
       { header: "STT", width: 6, type: "int" }, { header: "Ký hiệu", width: 11, type: "text" }, { header: "Số HĐ", width: 11, type: "text" },
-      { header: "Ngày HĐ", width: 11, type: "text" }, { header: "MST người mua", width: 16, type: "text" }, { header: "Tên đơn vị", width: 42 },
+      { header: "Ngày HĐ", width: 11, type: "text" }, { header: "MST người mua", width: 16, type: "text" }, { header: "Tên người mua", width: 42 },
       { header: "Tiền hàng", width: 15, type: "money" }, { header: "Thuế suất", width: 9, type: "text" }, { header: "Tiền thuế", width: 13, type: "money" },
       { header: "Tổng thanh toán", width: 16, type: "money" }, { header: "File gốc", width: 28 }, { header: "Trang", width: 8, type: "text" },
       { header: "Tên file", width: 42 }, { header: "Trạng thái", width: 30 },
+      { header: "MST người bán", width: 16, type: "text" }, { header: "Tên người bán", width: 42 },
     ];
     const rowsX = state.results.map((r, i) => [i + 1, r.kyhieu, r.so, r.ngay ? r.ngay.replace(/-/g, "/") : "", r.mst, r.donvi,
-      r.tienhang, r.thuesuat, r.thue, r.tong, r.nguon, r.trang, r.file, r.msg]);
+      r.tienhang, r.thuesuat, r.thue, r.tong, r.nguon, r.trang, r.file, r.msg, r.mstban || "", r.donviban || ""]);
     const sheets = [{ name: "Bảng kê", cols, rows: rowsX, totals: wantMoney ? [6, 8, 9] : null }];
     if (checks.items.length) sheets.push({ name: "Kiểm tra", cols: [{ header: "Cảnh báo", width: 120 }], rows: checks.items.map((t) => [t]) });
     state.xlsxBlob = await buildXlsx(sheets);

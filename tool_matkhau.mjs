@@ -183,7 +183,7 @@ export function initMatKhau(D) {
     pdfs.sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
     st.files = []; for (const f of pdfs) st.files.push({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
     st.page1 = isEncrypted(st.files[0].bytes) ? "" : await firstPageText(D, st.files[0].bytes);
-    if (st.page1) picker.load(st.files[0].bytes);
+    if (st.page1) picker.load(st.files[0].bytes, st.files.slice(1, 6).map((f) => f.bytes));
     const enc = st.files.filter((f) => isEncrypted(f.bytes)).length, sig = st.files.filter((f) => hasSignature(f.bytes)).length;
     $("mkFileName").innerHTML = (pdfs.length === 1 ? esc(pdfs[0].name) : `${pdfs.length} file PDF`) + (st.xlsxMap ? ` + danh sách ${st.xlsxMap.size} mật khẩu` : "") + ` <span class="sz">· ${D.fmtMB(pdfs.reduce((a, f) => a + f.size, 0))}</span>`;
     if (mode() === "lock" && enc === st.files.length) { document.querySelector('input[name="mkMode"][value="unlock"]').checked = true; }

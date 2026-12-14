@@ -65,7 +65,8 @@ export function labelCells(text, label, fold) {
     for (const gi of [1, 2]) {
       if (m[gi] === undefined) continue;
       const start = ft.indexOf(m[gi], m.index + (gi === 2 ? m[0].length - m[gi].length : 0));
-      const clean = (x) => x.trim().replace(/^[:;.\-|_ ]+|[:;.\-|_ ]+$/g, "");
+      // số in giãn từng chữ ("0 3 0 1 9 9 4 7 7 1") → gộp lại
+      const clean = (x) => x.trim().replace(/^[:;.\-|_ ]+|[:;.\-|_ ]+$/g, "").replace(/(?<![\d.,])\d(?: \d){4,}(?![\d.,])/g, (d) => d.replace(/ /g, ""));
       const cells = t.slice(start, start + m[gi].length).split(/ {3,}/).map(clean).filter(Boolean);
       const v = cells[0] || "";
       if (v.length >= 2 && !/^\(.*\)$/.test(v)) return gi === 1 ? cells : [v];
@@ -144,7 +145,7 @@ export function initNhan(D) {
     for (const f of fs) st.files.push({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
     st.zip = null; st.results = []; render();
     st.page1 = await firstPageText(D, st.files[0].bytes); preview();
-    picker.load(st.files[0].bytes);
+    picker.load(st.files[0].bytes, st.files.slice(1, 6).map((f) => f.bytes));
     const mb = fs.reduce((a, f) => a + f.size, 0) / 1048576;
     $("nhFileName").innerHTML = (fs.length === 1 ? esc(fs[0].name) : `${fs.length} file PDF`) + ` <span class="sz">· ${mb.toFixed(1).replace(".", ",")} MB</span>`;
     status("Đã chọn file. Kiểm tra nhãn rồi bấm \"Thử 10 file đầu\".");
