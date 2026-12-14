@@ -1058,6 +1058,23 @@ $("tbody").addEventListener("click", (e) => {
 const TESS_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 let ocrWorkers = null;
 function isImagePage(t) { return t.replace(/\s+/g, "").length < 30; }
+/* thư viện ghi PDF: thẻ <script> đôi khi tải hỏng trên điện thoại (mạng chập chờn) → tải lại khi cần */
+let pdfLibLoading = null;
+function ensurePdfLib() {
+  if (window.PDFLib) return Promise.resolve();
+  if (pdfLibLoading) return pdfLibLoading;
+  const once = (src) => new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = src; sc.onload = () => (window.PDFLib ? res() : rej()); sc.onerror = rej; document.head.appendChild(sc); });
+  pdfLibLoading = (async () => {
+    for (let i = 0; i < 3 && !window.PDFLib; i++) { try { await once("./pdf-lib.min.js" + (i ? "?r=" + Date.now() : "")); } catch { await new Promise((r) => setTimeout(r, 800 * (i + 1))); } }
+    pdfLibLoading = null;
+    if (!window.PDFLib) throw new Error("Không tải được thư viện xử lý PDF. Kiểm tra mạng rồi tải lại trang (kéo xuống để làm mới).");
+  })();
+  return pdfLibLoading;
+}
+window.ensurePdfLib = ensurePdfLib;
+if (!window.PDFLib) ensurePdfLib().catch(() => {});
+document.addEventListener("click", (e) => { if (!window.PDFLib && e.target.closest("button")) ensurePdfLib().catch(() => {}); }, true);
+
 function loadScript(src) {
   return new Promise((res, rej) => {
     if (window.Tesseract) return res();
@@ -1465,6 +1482,7 @@ function outBase() {
 }
 
 async function run(limit) {
+  try { await ensurePdfLib(); } catch (e) { setStatus(e.message, "err"); return; }
   if (!state.files.length || state.running) return;
   state.stop = false; state.zipBlob = state.xlsxBlob = null; state.results = []; state.checks = null; render(); lock(true); setBar(0);
   const tpl = $("tpl").value.trim();
