@@ -1446,7 +1446,12 @@ function runChecks(results) {
   const cnt = new Map();
   results.forEach((r) => r.kyhieu && cnt.set(r.kyhieu, (cnt.get(r.kyhieu) || 0) + 1));
   const mainSeries = [...cnt.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] || "";
-  const seriesOf = (r) => r.kyhieu || mainSeries;
+  // cùng ký hiệu nhưng khác người bán là 2 dãy khác nhau (hóa đơn mua vào của nhiều nhà cung cấp)
+  const seriesOf = (r) => (r.kyhieu || mainSeries) + (r.mstban ? " · " + r.mstban : "");
+  const sellers = new Set(results.map((r) => r.mstban).filter(Boolean));
+  const buyers = new Map(); results.forEach((r) => r.mst && buyers.set(r.mst, (buyers.get(r.mst) || 0) + 1));
+  const topBuyer = Math.max(0, ...buyers.values());
+  const purchase = sellers.size >= 2 && topBuyer >= results.length * 0.8;   // bộ hóa đơn đầu vào: không kiểm tra số liên tục
   const byKey = new Map();
   results.forEach((r) => { if (!r.so) return; const k = seriesOf(r) + "|" + r.so; if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(r); });
   const dups = [...byKey.values()].filter((a) => a.length > 1);
@@ -1460,7 +1465,7 @@ function runChecks(results) {
     badMst.forEach((r) => warn(r, "MST sai định dạng"));
   }
   const bySeries = new Map();
-  results.forEach((r) => { if (!/^\d+$/.test(r.so || "")) return; const k = seriesOf(r) || "(không ký hiệu)"; if (!bySeries.has(k)) bySeries.set(k, new Set()); bySeries.get(k).add(parseInt(r.so, 10)); });
+  if (!purchase) results.forEach((r) => { if (!/^\d+$/.test(r.so || "")) return; const k = seriesOf(r) || "(không ký hiệu)"; if (!bySeries.has(k)) bySeries.set(k, new Set()); bySeries.get(k).add(parseInt(r.so, 10)); });
   for (const [k, set] of bySeries) {
     const nums = [...set].sort((a, b) => a - b), gaps = [];
     let missing = 0;
@@ -1468,7 +1473,8 @@ function runChecks(results) {
       const d = nums[x] - nums[x - 1];
       if (d > 1 && d <= 1000) { missing += d - 1; gaps.push(d === 2 ? `${nums[x - 1] + 1}` : `${nums[x - 1] + 1}–${nums[x] - 1}`); }
     }
-    if (missing) items.push(`Ký hiệu ${k}: thiếu ${missing} số hóa đơn trong dãy (${gaps.slice(0, 8).join(", ")}${gaps.length > 8 ? "…" : ""}). Kiểm tra xem có sót trang không.`);
+    // chỉ cảnh báo khi dãy gần như liền mạch (tách từ 1 file hóa đơn bán ra); dãy thưa là hóa đơn lẻ, không phải sót trang
+    if (missing && missing <= Math.max(5, nums.length)) items.push(`Ký hiệu ${k}: thiếu ${missing} số hóa đơn trong dãy (${gaps.slice(0, 8).join(", ")}${gaps.length > 8 ? "…" : ""}). Kiểm tra xem có sót trang không.`);
   }
   const off = results.filter((r) => typeof r.tienhang === "number" && typeof r.tong === "number" && Math.abs(r.tienhang + (r.thue || 0) - r.tong) > 1);
   if (off.length) {
