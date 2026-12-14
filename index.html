@@ -1496,10 +1496,18 @@ async function run(limit) {
   const wantMoney = $("optMoney").checked, merge = $("optMerge").checked;
   try {
     const t0 = Date.now();
-    const groups = [];
+    const groups = [], badFiles = [];
     for (let fi = 0; fi < state.files.length && !state.stop; fi++) {
       setStatus(state.files.length > 1 ? `Đang mở file ${fi + 1}/${state.files.length}: ${state.files[fi].name}…` : "Đang mở file…");
-      const go = await readFile(fi, state.files[fi], groups, limit, t0, wantMoney);
+      // file hỏng / rỗng (0 KB) / có mật khẩu: bỏ qua, chạy tiếp các file khác
+      if (!state.files[fi].bytes.length) { badFiles.push(`${state.files[fi].name} (file rỗng 0 KB)`); continue; }
+      let go;
+      try { go = await readFile(fi, state.files[fi], groups, limit, t0, wantMoney); }
+      catch (e) {
+        if (state.files.length === 1) throw e;
+        badFiles.push(`${state.files[fi].name} (${/password/i.test(e && e.name + e.message) ? "có mật khẩu" : "file hỏng, không mở được"})`);
+        continue;
+      }
       if (!go) break;
     }
     if (!groups.length || groups.every((g) => !g.info.so && !g.info.donvi)) {
@@ -1525,6 +1533,7 @@ async function run(limit) {
 
     // kiểm tra lỗi
     const checks = runChecks(results);
+    badFiles.forEach((b) => checks.items.unshift("Bỏ qua file lỗi: " + b));
     for (const [r, ws] of checks.rowWarn) {
       r.msg = (r.level === "ok" ? "" : r.msg + "; ") + ws.join(", ");
       if (r.level === "ok") r.level = "check";
@@ -1602,7 +1611,7 @@ async function run(limit) {
     const trialCut = !coveredBy("hd") && limit !== userLimit && state.results.length >= limit;
     setStatus((state.stop ? "Đã dừng. " : "") + `Xong ${state.results.length} hóa đơn${outs.length !== state.results.length ? ` → ${outs.length} file` : ""}${userLimit ? " (chạy thử)" : ""}.` +
       (trialCut ? ` Đã hết lượt dùng thử nên chỉ tách ${state.results.length} hóa đơn đầu, kích hoạt bản quyền để tách toàn bộ.` : "") +
-      (bad ? ` ${bad} dòng cần kiểm tra.` : "") + " Bấm \"Tải ZIP kết quả\" hoặc \"Tải bảng kê Excel\" để lưu.");
+      (bad ? ` ${bad} dòng cần kiểm tra.` : "") + (badFiles.length ? ` Bỏ qua ${badFiles.length} file lỗi: ${badFiles.slice(0, 3).join("; ")}${badFiles.length > 3 ? "…" : ""} (xem sheet "Kiểm tra").` : "") + " Bấm \"Tải ZIP kết quả\" hoặc \"Tải bảng kê Excel\" để lưu.");
   } catch (err) {
     console.error(err);
     setStatus("Lỗi khi xử lý: " + (err && err.message ? err.message : err) + ". Thử lại với file khác hoặc báo lỗi kèm file mẫu.", true);
