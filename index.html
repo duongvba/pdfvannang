@@ -53,7 +53,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 20px 20px 48px; display: grid
 main:has(#viewGhep:not([hidden]) #gpTools:not([hidden])), main:has(#viewSoSanh:not([hidden]) #ssResult:not([hidden])),
 main:has(#viewWord:not([hidden]) #cwWork:not([hidden])), main:has(#viewExcel:not([hidden]) #cxWork:not([hidden])),
 main:has(#viewChe:not([hidden]) #chReview:not([hidden])) { max-width: min(1800px, 100%); padding-left: 16px; padding-right: 16px; }
-main:has(#viewXml:not([hidden])), main:has(#viewTach:not([hidden])), main:has(#viewThongKe:not([hidden])), main:has(#viewNhan:not([hidden])), main:has(#viewMatKhau:not([hidden])) { max-width: min(1400px, 100%); }
+main:has(#viewXml:not([hidden])), main:has(#viewTach:not([hidden])), main:has(#viewThongKe:not([hidden])), main:has(#viewNhan:not([hidden])), main:has(#viewTrich:not([hidden])), main:has(#viewMatKhau:not([hidden])) { max-width: min(1400px, 100%); }
 main .pagehead .sub, main .pagehead p { max-width: 760px; }
 /* chế độ toàn màn hình dùng chung */
 .fsmode { position: fixed !important; inset: 0; z-index: 55; background: var(--paper); padding: 8px 10px; overflow: auto; margin: 0 !important; border-radius: 0 !important; }
@@ -692,6 +692,7 @@ body.modal-open { overflow: hidden; }
   </div>
 
   <div id="viewNhan" role="tabpanel" aria-labelledby="tabNhan" hidden style="display:grid; gap:20px;"></div>
+  <div id="viewTrich" role="tabpanel" hidden style="display:grid; gap:20px;"></div>
   <div id="viewChe" role="tabpanel" aria-labelledby="tabChe" hidden style="display:grid; gap:20px;"></div>
   <div id="viewSoSanh" role="tabpanel" aria-labelledby="tabSoSanh" hidden style="display:grid; gap:20px;"></div>
   <div id="viewChup" role="tabpanel" aria-labelledby="tabChup" hidden style="display:grid; gap:20px;"></div>
@@ -738,6 +739,7 @@ import { parseInvoice as parseRaw, fold } from "./parser.mjs";
 import { buildXlsx } from "./xlsx.mjs";
 import { compressPdf, renderRegion } from "./compress.mjs";
 import { initNhan } from "./tool_nhan.mjs";
+import { initTrich } from "./tool_trich.mjs";
 import * as cloud from "./cloud.mjs";
 import { ALLOW_OFFLINE_KEY } from "./config.mjs";
 import { initChe } from "./tool_che.mjs";
@@ -1174,7 +1176,7 @@ async function verifyLicense(key, mid) {
   return info;
 }
 function fmtDate(d) { return d ? d.split("-").reverse().join("/") : "vĩnh viễn"; }
-const KIND_OF_VIEW = { home: "hd", tach: "hd", nen: "nen", nhan: "nhan", che: "che", sosanh: "sosanh", chup: "chup", xml: "xml", ghep: "ghep", sua: "sua", dong: "dong", tachtrang: "tachtrang", anh: "anh", tron: "tron", word: "word", excel: "excel", matkhau: "matkhau" };
+const KIND_OF_VIEW = { home: "hd", tach: "hd", nen: "nen", nhan: "nhan", trich: "nhan", che: "che", sosanh: "sosanh", chup: "chup", xml: "xml", ghep: "ghep", sua: "sua", dong: "dong", tachtrang: "tachtrang", anh: "anh", tron: "tron", word: "word", excel: "excel", matkhau: "matkhau" };
 const KIND_NAME = { hd: "Tách hóa đơn", xml: "Đọc hóa đơn XML", nhan: "Tách theo nhãn", ghep: "Ghép & sắp xếp", sua: "Sửa PDF", dong: "Đóng dấu", nen: "Nén PDF", chup: "Chụp giấy tờ", che: "Che thông tin", sosanh: "So sánh 2 bản", tron: "Trộn thư", word: "PDF sang Word", excel: "PDF sang Excel", tachtrang: "Tách theo trang", anh: "PDF sang ảnh", matkhau: "Mật khẩu PDF" };
 const unitOf = (k) => (k === "word" || k === "excel" ? "trang" : k === "hd" || k === "xml" ? "hóa đơn" : k === "nhan" || k === "dong" || k === "tron" || k === "matkhau" ? "file" : k === "nen" ? "file lớn" : "lần");
 const isFreeKind = (k) => FREE[k] < 0;
@@ -1733,6 +1735,7 @@ $("viewer").addEventListener("click", (e) => { if (e.target === $("vBody")) clos
 const IC = {
   tach: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M3 12h4m-2-2 2 2-2 2"/><path d="M10 13h6M10 17h4"/>',
   xml: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="m9.5 12-2 2 2 2m5-4 2 2-2 2m-1.5-5-1.5 7"/>',
+  trich: '<path d="M6 3h7l4 4v6"/><path d="M13 3v4h4"/><rect x="11" y="14" width="10" height="7" rx="1"/><path d="M11 17.5h10M14.5 14v7M6 3v15h3"/>',
   nhan: '<path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3"/><path d="M12.6 5.5 18.5 11.4a1.4 1.4 0 0 1 0 2l-5 5a1.4 1.4 0 0 1-2 0L5.5 12.4V6.9a1.4 1.4 0 0 1 1.4-1.4z"/><circle cx="9" cy="9" r="1.2"/>',
   ghep: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 14v6m-3-3h6"/>',
   sua: '<path d="M6 3h8l4 4v6"/><path d="M14 3v4h4"/><path d="M6 3v18h6"/><path d="M14.5 20.5l.6-2.6 5-5a1.4 1.4 0 0 1 2 2l-5 5z"/>',
@@ -1749,7 +1752,7 @@ const IC = {
   sosanh: '<rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/><path d="M5.5 9h3M5.5 13h3M16 9h3M16 13h3"/>',
 };
 const GROUPS = [
-  { name: "Hóa đơn & kế toán", color: "#c0392b", tools: ["tach", "xml", "nhan"] },
+  { name: "Hóa đơn & kế toán", color: "#c0392b", tools: ["tach", "xml", "trich", "nhan"] },
   { name: "Sắp xếp & chỉnh sửa", color: "#1e63d6", tools: ["sua", "ghep", "tachtrang", "dong", "nen"] },
   { name: "Chuyển đổi & tạo file", color: "#8a4fd8", tools: ["word", "excel", "tron", "anh", "chup"] },
   { name: "Bảo mật & đối chiếu", color: "#1d8a5b", tools: ["matkhau", "che", "sosanh"] },
@@ -1758,6 +1761,7 @@ const VIEWS = {
   home: { el: "viewHome", hash: "", title: 'Bộ công cụ PDF <span>cho văn phòng</span>', sub: "Chọn một công cụ để bắt đầu. Mỗi công cụ đều có nút thử với file mẫu." },
   tach: { el: "viewTach", hash: "#tach-hoa-don", name: "Tách hóa đơn PDF", desc: "Tách file nhiều hóa đơn, đặt tên theo người mua/người bán, lập bảng kê Excel.", title: 'Tách hóa đơn PDF <span>theo tên đơn vị</span>', sub: 'Thả file PDF gồm nhiều hóa đơn. Mỗi hóa đơn được tách thành một file riêng, đặt tên theo số, ngày, người mua hoặc người bán in trên hóa đơn, rồi tải về một file ZIP.' },
   xml: { el: "viewXml", hash: "#hoa-don-xml", name: "Đọc hóa đơn XML", desc: "Đọc hàng loạt XML: bảng kê Excel, mã tra cứu, link tra cứu từng hóa đơn.", isNew: true, title: 'Đọc hóa đơn XML <span>ra bảng kê Excel</span>', sub: "Thả hàng loạt file XML, file ZIP hoặc cả thư mục. Ra bảng kê, mã tra cứu, đơn vị phát hành, link tra cứu, chi tiết hàng hóa, phát hiện hóa đơn trùng và số liệu lệch." },
+  trich: { el: "viewTrich", hash: "#trich-xuat-excel", name: "Trích xuất ra Excel", desc: "Lấy thông tin tùy chọn từ hàng loạt PDF (số HĐ, nội dung, số tiền…) ra 1 file Excel.", title: 'Trích xuất PDF <span>ra Excel</span>', sub: "Bấm vào thông tin cần lấy trên trang, app tìm đúng thông tin đó ở mọi file và gom thành bảng Excel. Đọc được nhiều mẫu PDF khác nhau trong một lần." },
   nhan: { el: "viewNhan", hash: "#tach-theo-nhan", name: "Tách theo nhãn", desc: "Tách phiếu lương, giấy báo… đặt tên theo họ tên, mã nhân viên.", title: 'Tách PDF <span>theo nhãn tự chọn</span>', sub: "Tách phiếu lương, giấy báo, chứng chỉ… thành từng file, đặt tên theo thông tin bạn chọn (họ tên, mã nhân viên…)." },
   ghep: { el: "viewGhep", hash: "#ghep-sap-xep", name: "Ghép & sắp xếp trang", desc: "Ghép nhiều PDF và ảnh, kéo thả đổi thứ tự, xoay, xóa trang.", isNew: true, title: 'Ghép & sắp xếp <span>trang PDF</span>', sub: "Thêm nhiều file PDF hoặc ảnh, kéo thả để sắp xếp, xoay hoặc xóa từng trang, rồi xuất ra một file PDF." },
   sua: { el: "viewSua", hash: "#sua-pdf", name: "Sửa PDF", desc: "Thêm chữ, tẩy trắng, tô sáng, vẽ, chèn ảnh, chữ ký, con dấu; thêm, xóa, xoay trang.", isNew: true, title: 'Sửa PDF <span>ngay trên trang</span>', sub: "Thêm chữ, tẩy trắng, tô sáng, gạch chân, vẽ, chèn ảnh, chữ ký, con dấu; thêm, xóa, xoay, sắp xếp trang. File được sửa ngay trên máy bạn, không tải lên mạng." },
@@ -2126,6 +2130,7 @@ window.addEventListener("appinstalled", () => { $("btnInstall").hidden = true; s
 
 /* ---------- khởi tạo các công cụ mới ---------- */
 initNhan(TOOL_DEPS());
+initTrich(TOOL_DEPS());
 initChe(TOOL_DEPS());
 initSoSanh(TOOL_DEPS());
 initChup(TOOL_DEPS());
@@ -2146,6 +2151,7 @@ const SAMPLES = {
   tach: { after: "drop", inputs: [["fileInput", ["mau/HoaDon_mau_10HD.pdf"]]] },
   xml: { after: "xmDrop", inputs: [["xmInput", ["mau/HoaDon_XML_TraCuu_mau.zip"]]] },
   nhan: { after: "nhDrop", inputs: [["nhInput", ["mau/PhieuLuong_mau.pdf"]]] },
+  trich: { after: "txDrop", inputs: [["txInput", ["mau/PhiNganHang_A_01.pdf", "mau/PhiNganHang_A_02.pdf", "mau/PhiNganHang_B_01.pdf"]]] },
   sua: { after: "suDrop", inputs: [["suInput", ["mau/HopDong_mau_4trang.pdf"]]] },
   ghep: { after: "gpDrop", inputs: [["gpInput", ["mau/HopDong_ban_cu.pdf", "mau/Anh_chup_hop_dong.jpg"]]] },
   dong: { after: "dgDrop", inputs: [["dgInput", ["mau/HopDong_mau_4trang.pdf"]]] },

@@ -51,7 +51,7 @@ const CSS = `
 const KEYS = /ma|ten|ho|code|mnv|msnv|phong|bo phan|so|khach|nhan vien|don vi|hop dong|lop|chuc vu|kinh gui/;
 
 /* tách dòng và ô giống hệt pageLines của app, kèm vị trí từng ô */
-async function readCells(page) {
+export async function readCells(page) {
   const tc = await page.getTextContent();
   const items = tc.items.filter((it) => it.str && it.str.trim() !== "");
   const lines = [];
@@ -80,8 +80,8 @@ async function readCells(page) {
   }
   return { text: out.map((l) => l.text).join("\n"), lines: out };
 }
-const clean = (x) => String(x).trim().replace(/^[:;.\-|_ ]+|[:;.\-|_ ]+$/g, "").replace(/(?<![\d.,])\d(?: \d){4,}(?![\d.,])/g, (d) => d.replace(/ /g, ""));
-const labelish = (t) => { const s = clean(t); return s.length >= 2 && s.length <= 45 && /\p{L}/u.test(s) && (s.match(/\d/g) || []).length <= 3 && !/^\d/.test(s); };
+export const clean = (x) => String(x).trim().replace(/^[:;.\-|_ ]+|[:;.\-|_ ]+$/g, "").replace(/(?<![\d.,])\d(?: \d){4,}(?![\d.,])/g, (d) => d.replace(/ /g, ""));
+export const labelish = (t) => { const s = clean(t); return s.length >= 2 && s.length <= 45 && /\p{L}/u.test(s) && (s.match(/\d/g) || []).length <= 3 && !/^\d/.test(s); };
 
 export function createPicker(D, host, opts = {}) {
   const { $, esc, fold } = D;
