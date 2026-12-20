@@ -8,7 +8,7 @@ const dmy = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ""); return 
 const TCHAT = { "2": "Khuyến mại", "3": "Chiết khấu thương mại", "4": "Ghi chú" };
 const sigTime = (t) => { const d = new Date(t); return t && !isNaN(d) ? d.toLocaleDateString("vi-VN") + " " + d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : String(t || ""); };
 
-export function invoiceHtml(r) {
+export function invoiceHtml(r, raster = false) {
   const d = dmy(r.ngay), foreign = r.tien_te && r.tien_te !== "VND";
   const line = (lbl, v, cls = "") => v ? `<div class="ln ${cls}"><span class="lb">${lbl}:</span> <span class="v">${esc(v)}</span></div>` : "";
   const sigBox = (role, title, sub) => {
@@ -51,8 +51,9 @@ export function invoiceHtml(r) {
   .ft { border-top: 1px dashed #94a3b8; padding-top: 6px; font-size: 11.5px; color: #333; display: grid; gap: 1px; }
   .ft a { color: #1d4ed8; }
   .wm { position: absolute; right: 12mm; bottom: 5mm; font: 10px Arial, sans-serif; color: #9ca3af; }
+  body.raster { background: #fff; } body.raster .pg { margin: 0; box-shadow: none; width: 794px; min-height: 1123px; padding: 40px 42px; } body.raster .frame { min-height: 1040px; } body.raster .wm { display: none; }
   @media print { body { background: #fff; } .pg { margin: 0; box-shadow: none; width: auto; min-height: 0; padding: 0; } .frame { min-height: 272mm; } }
-  </style></head><body><div class="pg"><div class="frame">
+  </style></head><body class="${raster ? "raster" : ""}"><div class="pg"><div class="frame">
   <div class="hd"><div class="tt"><h1>${esc(r.loai || "Hóa đơn giá trị gia tăng")}</h1>${/gia tri gia tang|gtgt/i.test((r.loai || "giá trị gia tăng").normalize("NFD").replace(/[\u0300-\u036f]/g, "")) ? '<div class="en">(VAT INVOICE)</div>' : ""}
     <div class="dt">${d ? `Ngày ${d.d} tháng ${d.m} năm ${d.y}` : esc(r.ngay)}</div></div>
     <div class="kh">Ký hiệu: <b>${esc((r.mau || "") + (r.kh || ""))}</b><br>Số: <b>${esc(r.so)}</b></div></div>
