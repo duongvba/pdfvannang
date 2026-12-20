@@ -8,7 +8,7 @@ import { readCells, labelish } from "./fieldpick.mjs";
 import { findByLabel, extractCol, baseLabel, tidy, asNumber } from "./trich_core.mjs";
 
 const LS_SETS = "tachpdf_trich_bo";
-const KIND = "nhan";   // dùng chung lượt thử với Tách theo nhãn (đều là đọc thông tin theo nhãn)
+const KIND = "trich";   // lượt dùng riêng (cột "Trích xuất" trong trang tính KhachHang)
 
 const CSS = `
 .tx-wrap { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 16px; align-items: start; }

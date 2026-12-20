@@ -1176,9 +1176,9 @@ async function verifyLicense(key, mid) {
   return info;
 }
 function fmtDate(d) { return d ? d.split("-").reverse().join("/") : "vĩnh viễn"; }
-const KIND_OF_VIEW = { home: "hd", tach: "hd", nen: "nen", nhan: "nhan", trich: "nhan", che: "che", sosanh: "sosanh", chup: "chup", xml: "xml", ghep: "ghep", sua: "sua", dong: "dong", tachtrang: "tachtrang", anh: "anh", tron: "tron", word: "word", excel: "excel", matkhau: "matkhau" };
-const KIND_NAME = { hd: "Tách hóa đơn", xml: "Đọc hóa đơn XML", nhan: "Tách theo nhãn", ghep: "Ghép & sắp xếp", sua: "Sửa PDF", dong: "Đóng dấu", nen: "Nén PDF", chup: "Chụp giấy tờ", che: "Che thông tin", sosanh: "So sánh 2 bản", tron: "Trộn thư", word: "PDF sang Word", excel: "PDF sang Excel", tachtrang: "Tách theo trang", anh: "PDF sang ảnh", matkhau: "Mật khẩu PDF" };
-const unitOf = (k) => (k === "word" || k === "excel" ? "trang" : k === "hd" || k === "xml" ? "hóa đơn" : k === "nhan" || k === "dong" || k === "tron" || k === "matkhau" ? "file" : k === "nen" ? "file lớn" : "lần");
+const KIND_OF_VIEW = { home: "hd", tach: "hd", nen: "nen", nhan: "nhan", trich: "trich", che: "che", sosanh: "sosanh", chup: "chup", xml: "xml", ghep: "ghep", sua: "sua", dong: "dong", tachtrang: "tachtrang", anh: "anh", tron: "tron", word: "word", excel: "excel", matkhau: "matkhau" };
+const KIND_NAME = { hd: "Tách hóa đơn", xml: "Đọc hóa đơn XML", nhan: "Tách theo nhãn", trich: "Trích xuất ra Excel", ghep: "Ghép & sắp xếp", sua: "Sửa PDF", dong: "Đóng dấu", nen: "Nén PDF", chup: "Chụp giấy tờ", che: "Che thông tin", sosanh: "So sánh 2 bản", tron: "Trộn thư", word: "PDF sang Word", excel: "PDF sang Excel", tachtrang: "Tách theo trang", anh: "PDF sang ảnh", matkhau: "Mật khẩu PDF" };
+const unitOf = (k) => (k === "word" || k === "excel" ? "trang" : k === "hd" || k === "xml" ? "hóa đơn" : k === "nhan" || k === "trich" || k === "dong" || k === "tron" || k === "matkhau" ? "file" : k === "nen" ? "file lớn" : "lần");
 const isFreeKind = (k) => FREE[k] < 0;
 function planText(d) {
   if (!d) return "";
@@ -1340,9 +1340,9 @@ $("btnRemoveLic").addEventListener("click", () => {
   lsDel(LS.key); lic.ok = false; lic.info = null; licMsg("Đã gỡ mã kích hoạt trên máy này.", "ok"); renderLic();
 });
 /* ---------- lượt dùng thử: một chỗ cho mọi công cụ ---------- */
-const FREE = { hd: FREE_QUOTA, xml: 100, nhan: 100, dong: 50, che: 10, sosanh: 10, nen: 10, tron: 50, word: 30, excel: 30, matkhau: 50, ghep: -1, sua: -1, chup: -1, tachtrang: -1, anh: -1, free: -1 };   // -1 = miễn phí
+const FREE = { hd: FREE_QUOTA, xml: 100, nhan: 100, trich: 100, dong: 50, che: 10, sosanh: 10, nen: 10, tron: 50, word: 30, excel: 30, matkhau: 50, ghep: -1, sua: -1, chup: -1, tachtrang: -1, anh: -1, free: -1 };   // -1 = miễn phí
 const NEN_FREE_MB = 50;   // nén file nhỏ hơn mức này: miễn phí     // khi chưa nối máy chủ
-const LOCAL_KEY = { hd: LS.used, nen: "tachpdf_nen", nhan: "tachpdf_t_nhan", che: "tachpdf_t_che", sosanh: "tachpdf_t_sosanh", chup: "tachpdf_t_chup", xml: "tachpdf_t_xml", ghep: "tachpdf_t_ghep", dong: "tachpdf_t_dong", tron: "tachpdf_t_tron", word: "tachpdf_t_word", excel: "tachpdf_t_excel", tachtrang: "tachpdf_t_tt", anh: "tachpdf_t_anh" };
+const LOCAL_KEY = { hd: LS.used, nen: "tachpdf_nen", nhan: "tachpdf_t_nhan", trich: "tachpdf_t_trich", che: "tachpdf_t_che", sosanh: "tachpdf_t_sosanh", chup: "tachpdf_t_chup", xml: "tachpdf_t_xml", ghep: "tachpdf_t_ghep", dong: "tachpdf_t_dong", tron: "tachpdf_t_tron", word: "tachpdf_t_word", excel: "tachpdf_t_excel", tachtrang: "tachpdf_t_tt", anh: "tachpdf_t_anh" };
 const localUsed = (k) => parseInt(lsGet(LOCAL_KEY[k]) || "0", 10) || 0;
 function proActive() { return (ALLOW_OFFLINE_KEY && lic.ok) || (cloud.CLOUD && cloud.isPro()); }
 /* công cụ nằm trong gói đang dùng (PRO: mọi công cụ, PLUS: một số công cụ) */

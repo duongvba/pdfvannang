@@ -8,7 +8,7 @@ const HTML = `
 <section class="panel" aria-label="Đọc hóa đơn XML">
   <div class="drop" id="xmDrop" tabindex="0" role="button" aria-describedby="xmHint">
     <strong>Kéo thả file XML, file ZIP hoặc cả thư mục hóa đơn vào đây, hoặc bấm để chọn</strong>
-    <small id="xmHint">Đọc hàng loạt: lập bảng kê, tìm <b>mã tra cứu</b>, đơn vị phát hành và link tra cứu của từng hóa đơn. Xử lý ngay trên máy bạn, không gửi file đi đâu.</small>
+    <small id="xmHint">Đọc hàng loạt: lập bảng kê, tìm <b>mã tra cứu</b>, link tra cứu, và <b>xem từng hóa đơn</b> như bản in (in / lưu PDF được, không cần iTaxViewer). Xử lý ngay trên máy bạn, không gửi file đi đâu.</small>
     <span class="file" id="xmFileName"></span>
     <input type="file" id="xmInput" accept=".xml,.zip,text/xml,application/xml,application/zip" multiple hidden>
     <input type="file" id="xmDir" webkitdirectory directory multiple hidden>
@@ -29,6 +29,7 @@ const HTML = `
   </table></div>
 </section>`;
 
+import { openInvoiceViewer } from "./xml_view.mjs";
 /* ---------- đọc XML ---------- */
 const kids = (el, name) => (el ? [...el.children].filter((c) => c.localName === name) : []);
 const kid = (el, name) => kids(el, name)[0] || null;
@@ -41,9 +42,9 @@ const ymd = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ""); return 
 /* ---------- mã tra cứu & đơn vị phát hành ---------- */
 const foldv = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
 // tên trường (TTruong / tên thẻ) mà các nhà cung cấp dùng cho mã tra cứu
-const KEY_RX = /ma\s*tra\s*cuu|matracuu|ma\s*nhan\s*hoa\s*don|ma\s*(?:so\s*)?bi\s*mat|transaction\s*_?id|\bfkey\b|keysearch|key\s*search|search\s*key|lookup\s*_?code|ma\s*kiem\s*tra|secret\s*_?code|reservation\s*_?code|invoice\s*_?key|ma\s*xac\s*thuc\s*tra\s*cuu/;
+const KEY_RX = /ma\s*tra\s*cuu|matracuu|ma\s*nhan\s*hoa\s*don|ma\s*(?:so\s*)?bi\s*mat|transaction\s*_?id|\bfkey\b|keysearch|key\s*search|search\s*key|lookup\s*_?code|ma\s*kiem\s*tra|secret\s*_?code|reservation\s*_?code|invoice\s*_?key|ma\s*xac\s*thuc\s*tra\s*cuu|^ma\s*tc$/;
 const NOT_KEY = /link|url|website|trang\s*web|ngay|date|email|dien\s*thoai/;
-const LINK_RX = /link|url|website|trang\s*tra\s*cuu|dia\s*chi\s*tra\s*cuu|tra\s*cuu\s*tai/;
+const LINK_RX = /link|url|website|trang\s*tra\s*cuu|dia\s*chi\s*tra\s*cuu|tra\s*cuu\s*tai|^dc\s*tc$/;
 const TAG_KEYS = ["MaTraCuu", "MTCuu", "TransactionID", "TransactionId", "Fkey", "FKey", "KeySearch", "SearchKey", "LookupCode", "MaBiMat", "SecretCode"];
 // nhận diện nhà cung cấp theo tên miền khi XML không có MSTTCGP
 const HOST_HINTS = [
@@ -85,6 +86,17 @@ export function findLookup(doc, raw) {
   return { code, codeField, provName, provMst: prov ? prov.mst : pmst, how, link: url, linkFromXml: !!link };
 }
 
+/* chữ ký số trong XML: ai ký, lúc nào (chỉ đọc thông tin, chưa kiểm tra tính hợp lệ) */
+function sigsOf(doc) {
+  const out = [];
+  for (const sg of doc.getElementsByTagNameNS("*", "Signature")) {
+    const who = sg.parentElement ? sg.parentElement.localName : "";
+    const subj = txt(find(sg, "X509SubjectName")), cn = (/(?:^|,\s*)CN=("?)([^,"]+)\1/.exec(subj) || [])[2] || "";
+    const tm = txt(find(sg, "SigningTime")) || txt(find(doc.querySelector(`[Id="Object-${sg.getAttribute("Id")}"]`) || sg, "SigningTime"));
+    out.push({ role: who === "NBan" ? "ban" : who === "NMua" ? "mua" : who === "CQT" ? "cqt" : who, cn, time: tm });
+  }
+  return out;
+}
 export function parseInvoiceXml(xmlText, fileName) {
   const doc = new DOMParser().parseFromString(xmlText.replace(/^﻿/, ""), "application/xml");
   if (doc.getElementsByTagName("parsererror").length) return { ok: false, file: fileName, msg: "File XML hỏng hoặc không đúng định dạng" };
@@ -105,6 +117,10 @@ export function parseInvoiceXml(xmlText, fileName) {
     banTen: txt(kid(nb, "Ten")), banMst: txt(kid(nb, "MST")), banDc: txt(kid(nb, "DChi")),
     muaTen: txt(kid(nm, "Ten")) || txt(kid(nm, "HVTNMHang")), muaMst: txt(kid(nm, "MST")), muaDc: txt(kid(nm, "DChi")), muaNguoi: txt(kid(nm, "HVTNMHang")),
     tienHang, thue, tong, ts, chu: txt(kid(toan, "TgTTTBChu")), cqt: txt(find(doc, "MCCQT")), items, rates, notes: [],
+    // thêm cho phần xem hóa đơn
+    loai: txt(kid(tt, "THDon")), banDt: txt(kid(nb, "SDThoai")), banEmail: txt(kid(nb, "DCTDTu")), banStk: [txt(kid(nb, "STKNHang")), txt(kid(nb, "TNHang"))].filter(Boolean).join(" – "),
+    muaEmail: txt(kid(nm, "DCTDTu")), muaStk: [txt(kid(nm, "STKNHang")), txt(kid(nm, "TNHang"))].filter(Boolean).join(" – "), muaMa: txt(kid(nm, "MKHang")),
+    ttckm: num(txt(kid(toan, "TTCKTMai"))), sigs: sigsOf(doc),
   };
   Object.assign(r, findLookup(doc, xmlText));
   r.coMa = !!r.cqt;
@@ -125,7 +141,7 @@ export function parseInvoiceXml(xmlText, fileName) {
 export function initXml(D) {
   const { $, esc } = D;
   const style = document.createElement("style");
-  style.textContent = "#xmWrap { max-height: 72vh; overflow: auto; } #xmWrap thead th { position: sticky; top: 0; z-index: 1; background: var(--sheet); box-shadow: inset 0 -1px var(--line); } #viewXml table { min-width: 940px; } #viewXml td:nth-child(5) { min-width: 230px; } #viewXml td.num, #viewXml td:nth-child(4) { white-space: nowrap; } #viewXml td:last-child { min-width: 150px; } #viewXml td:nth-child(9) { min-width: 140px; } #viewXml td:nth-child(9) .mono { white-space: nowrap; }";
+  style.textContent = "#xmWrap tr.xmrow { cursor: pointer; } #xmWrap tr.xmrow:hover td { background: color-mix(in srgb, var(--stamp) 5%, transparent); } .xmview { margin-top: 3px; font: 600 11.5px var(--font-body); padding: 2px 7px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--stamp) 45%, var(--line)); background: var(--sheet); color: var(--stamp); cursor: pointer; } #xmWrap { max-height: 72vh; overflow: auto; } #xmWrap thead th { position: sticky; top: 0; z-index: 1; background: var(--sheet); box-shadow: inset 0 -1px var(--line); } #viewXml table { min-width: 940px; } #viewXml td:nth-child(5) { min-width: 230px; } #viewXml td.num, #viewXml td:nth-child(4) { white-space: nowrap; } #viewXml td:last-child { min-width: 150px; } #viewXml td:nth-child(9) { min-width: 140px; } #viewXml td:nth-child(9) .mono { white-space: nowrap; }";
   document.head.appendChild(style);
   $("viewXml").innerHTML = HTML;
   const st = { files: [], rows: [], xlsx: null, busy: false };
@@ -185,7 +201,7 @@ export function initXml(D) {
       if (!all.length) { status("Không tìm thấy file XML nào (kể cả trong file ZIP).", true); lock(false); return; }
       if (!(await D.trialAllow("xml", status))) { lock(false); return; }
       let rows = [], cut = 0; const bad = [];
-      all.forEach((x, i) => { const r = parseInvoiceXml(x.text, x.name); (r.ok ? rows : bad).push(r); if (i % 20 === 0) $("xmBar").style.width = Math.round(((i + 1) / all.length) * 90) + "%"; });
+      all.forEach((x, i) => { const r = parseInvoiceXml(x.text, x.name); if (r.ok) r.raw = x.text; (r.ok ? rows : bad).push(r); if (i % 20 === 0) $("xmBar").style.width = Math.round(((i + 1) / all.length) * 90) + "%"; });
       // trùng hóa đơn
       const seen = new Map();
       for (const r of rows) {
@@ -227,8 +243,8 @@ export function initXml(D) {
         rows: [["", "Cổng HĐĐT Tổng cục Thuế", "Tra cứu mọi hóa đơn (kể cả không mã) theo MST + ký hiệu + số", GDT_LOOKUP]].concat(PROVIDERS.map(([mst, ten, full, url]) => [mst, ten, full, url || ""])) });
       st.xlsx = await D.buildXlsx(sheets);
       // bảng trên trang
-      $("xmBody").innerHTML = rows.map((r, i) => `<tr class="${r.dup ? "bad" : r.notes.length ? "check" : ""}">
-        <td class="num">${i + 1}</td><td class="mono">${esc(r.kh)}</td><td class="mono">${esc(r.so)}</td><td>${esc(ymd(r.ngay))}</td>
+      $("xmBody").innerHTML = rows.map((r, i) => `<tr class="${r.dup ? "bad" : r.notes.length ? "check" : ""} xmrow" data-i="${i}" title="Bấm để xem hóa đơn">
+        <td class="num">${i + 1}<br><button class="xmview" type="button" data-i="${i}">Xem</button></td><td class="mono">${esc(r.kh)}</td><td class="mono">${esc(r.so)}</td><td>${esc(ymd(r.ngay))}</td>
         <td>${esc(r.banTen)}<br><small class="mono">${esc(r.banMst)}</small></td>
         <td class="num">${fmt(r.tienHang)}</td><td class="num">${fmt(r.thue)}</td><td class="num"><b>${fmt(r.tong)}</b></td>
         <td>${r.code ? `<span class="mono">${esc(r.code)}</span>` : '<span class="tag warn">Không có</span>'}<br><small>${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.provName || "Trang tra cứu")}</a>` : esc(r.provName)}</small></td>
@@ -240,9 +256,15 @@ export function initXml(D) {
         + (dups ? `<span class="pill warn">${dups} trùng</span>` : "") + (warn ? `<span class="pill warn">${warn} cần xem</span>` : "") + (bad.length ? `<span class="pill warn">${bad.length} file lỗi</span>` : "");
       $("xmBar").style.width = "100%";
       D.trialUse("xml", rows.length);
-      status(`Xong ${rows.length} hóa đơn${bad.length ? `, ${bad.length} file không đọc được` : ""}. Bấm "Tải Excel" để lưu bảng kê (kèm mã tra cứu, link tra cứu, chi tiết hàng hóa và danh bạ tra cứu).` + (cut ? ` Bản dùng thử chỉ còn đủ lượt cho ${rows.length} hóa đơn, ${cut} hóa đơn còn lại chưa xử lý – kích hoạt bản quyền để xử lý hết.` : ""), !!cut);
+      status(`Xong ${rows.length} hóa đơn${bad.length ? `, ${bad.length} file không đọc được` : ""}. Bấm vào một dòng để xem hóa đơn (in hoặc lưu PDF được). Bấm "Tải Excel" để lưu bảng kê (kèm mã tra cứu, link tra cứu, chi tiết hàng hóa và danh bạ tra cứu).` + (cut ? ` Bản dùng thử chỉ còn đủ lượt cho ${rows.length} hóa đơn, ${cut} hóa đơn còn lại chưa xử lý – kích hoạt bản quyền để xử lý hết.` : ""), !!cut);
     } catch (e) { console.error(e); status("Lỗi khi đọc: " + (e.message || e), true); }
     lock(false);
+  });
+  // xem hóa đơn như tờ giấy (không cần iTaxViewer)
+  $("xmBody").addEventListener("click", (e) => {
+    if (e.target.closest("a")) return;
+    const tr = e.target.closest("tr[data-i]"); if (!tr || !st.rows.length) return;
+    openInvoiceViewer(D, st.rows, +tr.dataset.i);
   });
   $("xmSave").addEventListener("click", () => {
     if (!st.xlsx) return;

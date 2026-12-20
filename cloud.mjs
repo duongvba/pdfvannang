@@ -68,6 +68,12 @@ export async function stats() {
   if (!r.ok) throw new Error(r.code === "auth" ? "Phiên đăng nhập đã hết hạn, hãy đăng nhập lại." : r.code === "forbidden" ? "Tài khoản này không có quyền xem thống kê." : r.msg || "Không tải được số liệu.");
   return r;
 }
+/* thao tác quản trị: xác nhận/hủy đơn, đổi gói, xóa máy (máy chủ tự kiểm tra email quản trị) */
+export async function admin(op, args = {}) {
+  const r = await call("admin", { session: get(LS_SESS), op, ...args }, 45000);
+  if (!r.ok) throw new Error(r.code === "auth" ? "Phiên đăng nhập đã hết hạn, hãy đăng nhập lại." : r.msg || "Không thực hiện được.");
+  return r;
+}
 export function logout() { del(LS_SESS); del(LS_ACCT); acct.data = null; acct.checkedAt = 0; acct.error = ""; try { window.google?.accounts?.id?.disableAutoSelect(); } catch {} }
 
 /* Trả về true nếu có dữ liệu dùng được (mới từ máy chủ hoặc bản lưu còn hạn khi mất mạng) */

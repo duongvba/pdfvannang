@@ -3,8 +3,8 @@
    Dữ liệu lấy từ máy chủ bản quyền (action "stats"), máy chủ tự kiểm tra email quản trị.
    Bấm vào thẻ số liệu, cột biểu đồ, thanh công cụ, dòng khách → mở bảng chi tiết bên phải.
    ===================================================================== */
-const KNAME = { hd: "Tách hóa đơn", xml: "Đọc hóa đơn XML", nhan: "Tách theo nhãn", dong: "Đóng dấu", tron: "Trộn thư", word: "PDF sang Word", excel: "PDF sang Excel", matkhau: "Mật khẩu PDF", nen: "Nén PDF", che: "Che thông tin", sosanh: "So sánh 2 bản", ghep: "Ghép trang", chup: "Chụp giấy tờ", tachtrang: "Tách trang", anh: "PDF sang ảnh" };
-const UNIT = { hd: "hóa đơn", xml: "hóa đơn", nhan: "file", dong: "file", tron: "file", word: "trang", excel: "trang", matkhau: "file", nen: "file lớn", che: "lần", sosanh: "lần" };
+const KNAME = { hd: "Tách hóa đơn", xml: "Đọc hóa đơn XML", nhan: "Tách theo nhãn", trich: "Trích xuất ra Excel", dong: "Đóng dấu", tron: "Trộn thư", word: "PDF sang Word", excel: "PDF sang Excel", matkhau: "Mật khẩu PDF", nen: "Nén PDF", che: "Che thông tin", sosanh: "So sánh 2 bản", ghep: "Ghép trang", chup: "Chụp giấy tờ", tachtrang: "Tách trang", anh: "PDF sang ảnh" };
+const UNIT = { hd: "hóa đơn", xml: "hóa đơn", nhan: "file", trich: "file", dong: "file", tron: "file", word: "trang", excel: "trang", matkhau: "file", nen: "file lớn", che: "lần", sosanh: "lần" };
 const HOT = 0.7;   // khách tiềm năng: đã dùng từ 70% lượt dùng thử của một công cụ
 const DAY = 864e5;
 
@@ -112,6 +112,16 @@ const CSS = `
 .tkusage .track{height:8px;border-radius:5px;background:color-mix(in srgb,var(--muted) 14%,transparent);overflow:hidden}
 .tkusage .track span{display:block;height:100%;background:#2563eb}.tkusage .track span.hi{background:linear-gradient(90deg,#f59e0b,#dc2626)}
 .tkusage .n{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.tkact{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tkab{font:600 12.5px var(--font-body);padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);cursor:pointer;white-space:nowrap}
+.tkab:hover{border-color:currentColor}.tkab.ok{background:#16a34a;border-color:#16a34a;color:#fff}.tkab.ok:hover{background:#15803d}
+.tkab.pro{color:#16a34a;border-color:color-mix(in srgb,#16a34a 40%,var(--line))}.tkab.warn{color:#b45309}.tkab.no{color:#dc2626}
+.tkab:disabled{opacity:.55;cursor:wait}
+.tktoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:950;background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:13.5px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);max-width:92vw}
+.tktoast.err{background:#b91c1c}
+.tkform{display:grid;gap:12px;max-width:520px}.tkform label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.tkform input,.tkform select{padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:14px var(--font-body)}
+.tkform .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tksec{font:700 13px var(--font-display);margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 `;
 const fmtN = (n) => Math.round(n || 0).toLocaleString("vi-VN");
@@ -135,6 +145,7 @@ export function initThongKe(D, cloud) {
 <div class="tkhero">
   <div class="t"><b>Bảng điều khiển</b><span id="tkWhen">Số liệu lấy từ trang tính BanQuyen_PDF</span></div>
   <span class="live" id="tkLive" hidden><i></i>Đã đồng bộ</span>
+  <button class="tkibtn" type="button" id="tkManual" hidden title="Khách chuyển khoản qua Zalo/QR mà không tạo đơn trong app">${ico("money", 16)}<span>Ghi nhận thanh toán</span></button>
   <button class="tkibtn pri" type="button" id="tkLoad">${ico("refresh", 16)}<span>Tải số liệu</span></button>
 </div>
 <div class="status" id="tkStatus" role="status">Bấm "Tải số liệu" để xem thống kê.</div>
@@ -146,7 +157,7 @@ export function initThongKe(D, cloud) {
     if (!cloud.CLOUD) { status("App chưa kết nối máy chủ bản quyền.", true); return; }
     if (!cloud.loggedIn()) { status("Hãy đăng nhập bằng tài khoản quản trị trước.", true); return; }
     const b = $("tkLoad"); b.disabled = true; b.classList.add("spin"); if (!data) status("Đang tải số liệu…");
-    try { data = await cloud.stats(); A = analyse(); render(); status(""); }
+    try { data = await cloud.stats(); A = analyse(); render(); status(""); $("tkManual").hidden = false; }
     catch (e) { status(e.message || String(e), true); }
     b.disabled = false; b.classList.remove("spin"); b.querySelector("span").textContent = "Làm mới";
   }
@@ -200,11 +211,12 @@ export function initThongKe(D, cloud) {
   /* ---------- các mẩu HTML dùng chung ---------- */
   const who = (u) => `<div class="tkwho"><span class="tkav" style="background:${avColor(u.email)}">${esc((u.name || u.email).trim()[0] || "?")}</span><div><b>${esc(u.name || "(chưa có tên)")}</b><small>${esc(u.email)}</small></div></div>`;
   const planTag = (u) => A.isPro(u) ? `<span class="tkplan pro">${esc(u.plan)}</span>` : A.expired(u) ? `<span class="tkplan exp">Hết hạn</span>` : `<span class="tkplan">Dùng thử</span>`;
-  const stTag = (s) => `<span class="tkplan ${/^Đã/.test(s) ? "pro" : /^Khách báo/.test(s) ? "exp" : "wait"}">${esc(s)}</span>`;
+  const stTag = (s) => `<span class="tkplan ${/^Đã kích hoạt/.test(s) ? "pro" : /^Đã hủy/.test(s) ? "" : /^Khách báo/.test(s) ? "exp" : "wait"}">${esc(s)}</span>`;
   const userRows = (list, cols) => list.length ? `<div class="tkwrap"><table class="tktbl"><thead><tr><th>Khách</th>${cols.map((c) => `<th${c.num ? ' style="text-align:right"' : ""}>${c.h}</th>`).join("")}</tr></thead><tbody>
     ${list.map((u) => `<tr data-u="${esc(u.email)}"><td>${who(u)}</td>${cols.map((c) => `<td${c.num ? ' class="num"' : ""}>${c.f(u)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="tkempty">Không có ai.</div>`;
-  const orderRows = (list) => list.length ? `<div class="tkwrap"><table class="tktbl"><thead><tr><th>Mã đơn</th><th>Thời gian</th><th>Khách</th><th>Gói</th><th style="text-align:right">Số tiền</th><th>Trạng thái</th></tr></thead><tbody>
-    ${list.map((o) => `<tr data-u="${esc(o.email)}"><td><b>${esc(o.code)}</b></td><td>${fmtDT(o.time)}</td><td>${who(o)}</td><td>${esc(o.plan)}</td><td class="num">${fmtM(o.amount)}</td><td>${stTag(o.status)}</td></tr>`).join("")}</tbody></table></div>` : `<div class="tkempty">Không có đơn nào.</div>`;
+  const pendingOrder = (o) => /^(Chờ|Khách báo)/.test(o.status);
+  const orderRows = (list) => list.length ? `<div class="tkwrap"><table class="tktbl"><thead><tr><th>Mã đơn</th><th>Thời gian</th><th>Khách</th><th>Gói</th><th style="text-align:right">Số tiền</th><th>Trạng thái</th>${list.some(pendingOrder) ? "<th>Xử lý</th>" : ""}</tr></thead><tbody>
+    ${list.map((o) => `<tr data-u="${esc(o.email)}"><td><b>${esc(o.code)}</b></td><td>${fmtDT(o.time)}</td><td>${who(o)}</td><td>${esc(o.plan)}</td><td class="num">${fmtM(o.amount)}</td><td>${stTag(o.status)}</td>${list.some(pendingOrder) ? `<td>${pendingOrder(o) ? `<div class="tkact"><button class="tkab ok" type="button" data-act="confirm" data-code="${esc(o.code)}" title="Đã thấy tiền về tài khoản: kích hoạt gói cho khách và tính vào doanh thu">✓ Đã nhận tiền</button><button class="tkab no" type="button" data-act="cancel" data-code="${esc(o.code)}">Hủy</button></div>` : ""}</td>` : ""}</tr>`).join("")}</tbody></table></div>` : `<div class="tkempty">Không có đơn nào.</div>`;
   const C = { plan: { h: "Gói", f: planTag }, created: { h: "Đăng ký", f: (u) => fmtD(u.created) }, last: { h: "Lần cuối", f: (u) => ago(u.last, A.N) },
     total: { h: "Tổng lượt", num: true, f: (u) => fmtN(A.tot(u)) }, exp: { h: "Hết hạn", f: (u) => u.expires ? fmtD(u.expires) : "Vĩnh viễn" },
     left: { h: "Còn lại", f: (u) => { const d = Math.ceil((new Date(u.expires) - A.now) / DAY); return `<b style="color:${d <= 7 ? "#dc2626" : "#b45309"}">${d} ngày</b>`; } } };
@@ -212,6 +224,7 @@ export function initThongKe(D, cloud) {
 
   /* ---------- bảng chi tiết ---------- */
   let drawerEmails = [], drawerCsv = null;
+  let reopen = null;   // mở lại đúng bảng chi tiết sau khi làm mới số liệu
   function openDrawer({ icon, color, title, sub, sum, body, emails = [], csv = null }) {
     closeDrawer(true);
     drawerEmails = emails; drawerCsv = csv;
@@ -227,7 +240,11 @@ export function initThongKe(D, cloud) {
     dr.querySelector("#tkX").addEventListener("click", () => closeDrawer());
     dr.querySelector("#tkCopyAll")?.addEventListener("click", (e) => copy(drawerEmails.join(", "), e.currentTarget));
     dr.querySelector("#tkCsv")?.addEventListener("click", () => downloadCsv(drawerCsv));
-    dr.addEventListener("click", (e) => { const tr = e.target.closest("tr[data-u]"); if (tr && !e.target.closest("button")) showUser(tr.dataset.u); });
+    dr.addEventListener("click", (e) => {
+      const ab = e.target.closest("[data-act]"); if (ab) return act(ab);
+      const mb = e.target.closest("[data-manual]"); if (mb) return showManual(mb.dataset.manual);
+      const tr = e.target.closest("tr[data-u]"); if (tr && !e.target.closest("button")) showUser(tr.dataset.u);
+    });
     dr.querySelector("#tkX").focus();
   }
   function closeDrawer(instant) {
@@ -266,6 +283,7 @@ export function initThongKe(D, cloud) {
   }
   function showUser(email) {
     const u = data.users.find((x) => x.email === email); if (!u) return;
+    reopen = () => showUser(email);
     const ords = sortBy(data.orders.filter((o) => o.email === email), (o) => o.time);
     const paid = ords.filter((o) => /^Đã kích hoạt/.test(o.status)).reduce((a, o) => a + o.amount, 0);
     const kinds = Object.keys(data.kinds || KNAME).map((kd) => ({ kd, n: +u.use[kd] || 0, f: A.free[kd] })).filter((x) => x.n > 0 || x.f > 0).sort((a, b) => b.n - a.n);
@@ -274,9 +292,85 @@ export function initThongKe(D, cloud) {
     openDrawer({ icon: "users", color: avColor(u.email), title: u.name || u.email, sub: `${esc(u.email)} · ${planTag(u)}`, sum: `Đăng ký ${fmtD(u.created)} · dùng lần cuối ${ago(u.last, A.N)}`, emails: [u.email],
       body: `<div class="tkstats"><div><small>Gói</small><b>${pro ? esc(u.plan) : A.expired(u) ? "Hết hạn" : "Dùng thử"}</b>${u.expires ? `<small>${pro ? "đến" : "từ"} ${fmtD(u.expires)}</small>` : pro ? "<small>vĩnh viễn</small>" : ""}</div>
         <div><small>Tổng lượt dùng</small><b>${fmtN(A.tot(u))}</b><small>${u.devices} máy</small></div><div><small>Đã thanh toán</small><b>${fmtM(paid)}</b><small>${ords.length} đơn</small></div></div>
+        <div class="tksec">Đổi gói cho khách</div>
+        <div class="tkact">
+          <button class="tkab pro" type="button" data-act="plan" data-email="${esc(u.email)}" data-months="6">PRO 6 tháng</button>
+          <button class="tkab pro" type="button" data-act="plan" data-email="${esc(u.email)}" data-months="12">PRO 1 năm</button>
+          <button class="tkab pro" type="button" data-act="plan" data-email="${esc(u.email)}" data-months="0">PRO vĩnh viễn</button>
+          ${pro && u.expires ? `<button class="tkab" type="button" data-act="plan" data-email="${esc(u.email)}" data-months="6" data-extend="1">Gia hạn +6 tháng</button><button class="tkab" type="button" data-act="plan" data-email="${esc(u.email)}" data-months="12" data-extend="1">Gia hạn +1 năm</button>` : ""}
+          ${A.paidPlan(u) ? `<button class="tkab warn" type="button" data-act="trial" data-email="${esc(u.email)}">Về dùng thử</button>` : ""}
+          <button class="tkab ok" type="button" data-manual="${esc(u.email)}" title="Khách chuyển khoản qua Zalo/QR, không tạo đơn trong app">💵 Ghi nhận thanh toán ngoài</button>
+          ${u.devices ? `<button class="tkab" type="button" data-act="devices" data-email="${esc(u.email)}" title="Cho khách đổi sang máy khác">Xóa ${u.devices} máy đã đăng nhập</button>` : ""}
+        </div>
+        <p class="tkfoot" style="margin-top:6px">Khách mua qua đơn chuyển khoản thì nên bấm "✓ Đã nhận tiền" ở đơn hàng bên dưới để tiền được tính vào doanh thu. Khách chuyển khoản ngoài (Zalo, QR…) thì bấm "💵 Ghi nhận thanh toán ngoài" để vừa kích hoạt vừa tính doanh thu. Các nút đổi gói còn lại không tính tiền (dùng khi tặng, đền bù…).</p>
         <div class="tksec">Mức dùng từng công cụ${pro ? "" : " (so với lượt dùng thử)"}</div>${usage ? `<div class="tkusage">${usage}</div>` : `<div class="tkempty">Chưa dùng công cụ tính lượt nào.</div>`}
         <div class="tksec">Đơn hàng</div>${orderRows(ords)}` });
   }
+
+  /* ---------- thao tác quản trị ---------- */
+  function toast(msg, err) {
+    document.querySelectorAll(".tktoast").forEach((x) => x.remove());
+    const t = document.createElement("div"); t.className = "tktoast" + (err ? " err" : ""); t.textContent = msg; t.setAttribute("role", "status");
+    document.body.appendChild(t); setTimeout(() => t.remove(), err ? 6000 : 3500);
+  }
+  async function act(btn) {
+    const d = btn.dataset, op = d.act;
+    const o = d.code ? data.orders.find((x) => x.code === d.code) : null, u = d.email ? data.users.find((x) => x.email === d.email) : null;
+    const plan = (m) => (+m === 0 ? "PRO vĩnh viễn" : `PRO ${+m === 6 ? "6 tháng" : "1 năm"}`);
+    const q = op === "confirm" ? `Xác nhận ĐÃ NHẬN ${fmtM(o.amount)} của ${o.name || o.email} (đơn ${o.code}, nội dung CK "PDFVN ${o.code}")?\n\nKhách sẽ được kích hoạt ${o.plan} và số tiền được tính vào doanh thu.`
+      : op === "cancel" ? `Hủy đơn ${o.code} của ${o.name || o.email}?`
+      : op === "plan" ? (d.extend ? `Gia hạn thêm ${+d.months === 6 ? "6 tháng" : "1 năm"} cho ${u.email}?` : `Kích hoạt ${plan(d.months)} cho ${u.email}?${+d.months ? " Hạn tính từ hôm nay." : ""}`)
+      : op === "trial" ? `Chuyển ${u.email} về bản dùng thử?` : `Xóa danh sách máy của ${u.email}? Khách sẽ đăng nhập lại trên máy mới.`;
+    if (!confirm(q)) return;
+    const all = [...document.querySelectorAll("[data-act]")]; all.forEach((b) => (b.disabled = true));
+    try {
+      const r = await cloud.admin(op, op === "confirm" || op === "cancel" ? { code: d.code } : { email: d.email, months: +d.months || 0, extend: !!d.extend });
+      toast(r.msg || "Đã cập nhật.");
+      const again = reopen;
+      data = await cloud.stats(); A = analyse(); render();
+      if (document.getElementById("tkDrawer") && again) again();
+    } catch (e) { toast(e.message || String(e), true); all.forEach((b) => (b.disabled = false)); }
+  }
+
+  /* khách trả tiền ngoài app: tạo đơn đã kích hoạt để vào doanh thu */
+  function showManual(email = "") {
+    const plans = data.plans || [{ key: "6t", name: "PRO 6 tháng", price: 59000 }, { key: "1n", name: "PRO 1 năm", price: 99000 }, { key: "vv", name: "PRO vĩnh viễn", price: 399000 }];
+    const u = email ? data.users.find((x) => x.email === email) : null;
+    // khách đã có đơn chờ thì nên xác nhận đơn đó, tránh ghi trùng doanh thu
+    const pend = (m) => data.orders.filter((o) => o.email.toLowerCase() === m && pendingOrder(o));
+    const pendNote = (m) => { const ps = pend(m); return ps.length ? `<br><b style="color:#b45309">⚠ Khách đang có đơn chờ ${ps.map((o) => `${esc(o.code)} (${esc(o.plan)}, ${fmtM(o.amount)})`).join(", ")}: nếu đây là tiền của đơn đó thì bấm "✓ Đã nhận tiền" ở đơn thay vì ghi nhận mới.</b>` : ""; };
+    reopen = null;
+    openDrawer({ icon: "money", color: "#16a34a", title: "Ghi nhận thanh toán ngoài", sub: "Khách chuyển khoản qua Zalo, QR… mà không bấm Nâng cấp trong app",
+      body: `<form class="tkform" id="tkMf" autocomplete="off">
+        <label>Email Google của khách (email khách dùng để đăng nhập app)<input type="email" id="tkMe" required value="${esc(email)}" placeholder="vd: khach@gmail.com" list="tkMl"></label>
+        <datalist id="tkMl">${data.users.slice(0, 500).map((x) => `<option value="${esc(x.email)}">${esc(x.name || "")}</option>`).join("")}</datalist>
+        <p class="tkfoot" id="tkMwho">${u ? `Khách: <b>${esc(u.name || u.email)}</b> · đang ${A.isPro(u) ? "dùng " + esc(u.plan) + (u.expires ? " đến " + fmtD(u.expires) + " (sẽ được cộng dồn)" : " vĩnh viễn") : "dùng thử"}${pendNote(u.email)}` : "Khách chưa đăng nhập lần nào cũng được: khi khách đăng nhập bằng đúng email này sẽ có gói ngay."}</p>
+        <div class="row2"><label>Gói<select id="tkMp">${plans.map((p) => `<option value="${p.key}" data-price="${p.price}">${esc(p.name)} · ${fmtM(p.price)}</option>`).join("")}</select></label>
+          <label>Số tiền đã nhận (đ)<input type="text" inputmode="numeric" id="tkMa" value="${plans[0].price.toLocaleString("vi-VN")}"></label></div>
+        <label>Ghi chú (không bắt buộc)<input type="text" id="tkMn" maxlength="80" placeholder="vd: CK Zalo 20/12, giảm giá 10%"></label>
+        <div class="tkact"><button class="tkab ok" type="submit" style="padding:9px 16px;font-size:14px">✓ Ghi nhận và kích hoạt</button><span class="tkfoot">Số tiền được tính vào doanh thu tháng này.</span></div>
+      </form>` });
+    const f = document.getElementById("tkMf"), sel = document.getElementById("tkMp"), amt = document.getElementById("tkMa"), em = document.getElementById("tkMe");
+    sel.addEventListener("change", () => { amt.value = (+sel.selectedOptions[0].dataset.price).toLocaleString("vi-VN"); });
+    em.addEventListener("change", () => {
+      const x = data.users.find((y) => y.email === em.value.trim().toLowerCase());
+      document.getElementById("tkMwho").innerHTML = x ? `Khách: <b>${esc(x.name || x.email)}</b> · đang ${A.isPro(x) ? "dùng " + esc(x.plan) : "dùng thử"}${pendNote(x.email)}` : "Chưa có trong danh sách: khách đăng nhập lần đầu bằng email này sẽ có gói ngay.";
+    });
+    if (!email) em.focus();
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const mail = em.value.trim().toLowerCase(), money = +amt.value.replace(/\D/g, ""), pl = sel.selectedOptions[0].textContent.split(" · ")[0];
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { toast("Email chưa đúng.", true); return; }
+      if (!confirm(`Ghi nhận ${fmtM(money)} của ${mail} và kích hoạt ${pl}?`)) return;
+      const btn = f.querySelector("button[type=submit]"); btn.disabled = true;
+      try {
+        const r = await cloud.admin("manual", { email: mail, plan: sel.value, amount: money, note: document.getElementById("tkMn").value.trim() });
+        toast(r.msg || "Đã ghi nhận."); data = await cloud.stats(); A = analyse(); render();
+        if (data.users.find((x) => x.email === mail)) showUser(mail); else closeDrawer();
+      } catch (err) { toast(err.message || String(err), true); btn.disabled = false; }
+    });
+  }
+  $("tkManual").addEventListener("click", () => data && showManual());
 
   /* ---------- trang chính ---------- */
   function render() {
@@ -385,6 +479,7 @@ export function initThongKe(D, cloud) {
 
   /* ---------- bấm vào đâu mở chi tiết đó ---------- */
   function showKpi(id) {
+    reopen = () => showKpi(id);
     const L = A.L;
     switch (id) {
       case "all": return showUsers({ icon: "users", color: "#2563eb", title: "Tất cả người dùng", sub: "Sắp theo lần dùng gần nhất", file: "tat_ca" }, sortBy(L.all, (u) => u.last || ""), [C.plan, C.created, C.last, C.total]);
@@ -398,7 +493,7 @@ export function initThongKe(D, cloud) {
         const top = `<div class="tkstats"><div><small>Tháng này</small><b>${fmtM(A.k.revMonth)}</b><small>${L.doneMonth.length} đơn</small></div><div><small>Tổng cộng</small><b>${fmtM(A.k.revAll)}</b><small>${L.done.length} đơn</small></div><div><small>Trung bình / đơn</small><b>${fmtM(L.done.length ? A.k.revAll / L.done.length : 0)}</b></div></div>
           ${Object.keys(byPlan).length ? `<div class="tksec">Theo gói</div><div class="tkusage">${Object.entries(byPlan).sort((a, b) => b[1].m - a[1].m).map(([p, v]) => `<span>${esc(p)}</span><span class="track"><span style="width:${(v.m / A.k.revAll) * 100}%;background:#16a34a"></span></span><span class="n">${v.n} đơn · ${fmtM(v.m)}</span>`).join("")}</div>` : ""}<div class="tksec">Đơn đã kích hoạt</div>`;
         return openDrawer({ icon: "money", color: "#16a34a", title: "Doanh thu", sub: "Từ các đơn đã kích hoạt", sum: `<b>${L.done.length}</b> đơn`, body: top + orderRows(sortBy(L.done, (o) => o.confirmed || o.time)), emails: [...new Set(L.done.map((o) => o.email))], csv: orderCsv("doanh_thu", L.done) }); }
-      case "pend": return showOrders({ icon: "inbox", color: "#dc2626", title: "Đơn chờ xác nhận", sub: "Khách báo đã chuyển khoản · kiểm tra tài khoản rồi xác nhận trong trang tính", file: "don_cho" }, [...L.pending, ...L.waiting]);
+      case "pend": return showOrders({ icon: "inbox", color: "#dc2626", title: "Đơn chờ xác nhận", sub: "Mở app ngân hàng, thấy tiền về đúng số tiền và nội dung \"PDFVN mã đơn\" thì bấm ✓ Đã nhận tiền", file: "don_cho" }, [...L.pending, ...L.waiting]);
       case "orders": return showOrders({ icon: "inbox", color: "#2563eb", title: "Tất cả đơn hàng", file: "don_hang" }, data.orders);
       case "hot": {
         const list = A.hot; return openDrawer({ icon: "fire", color: "#ea580c", title: "Khách tiềm năng", sub: `Đang dùng thử và đã dùng ≥ ${HOT * 100}% lượt thử của một công cụ`, sum: `<b>${list.length}</b> người`, emails: list.map((h) => h.u.email), csv: userCsv("khach_tiem_nang", list.map((h) => h.u)),
@@ -412,6 +507,7 @@ export function initThongKe(D, cloud) {
     const kp = t.closest("[data-kpi]"); if (kp) return showKpi(kp.dataset.kpi);
     const tool = t.closest("[data-tktool]"); if (tool) return showTool(tool.dataset.tktool);
     const day = t.closest("[data-day]"); if (day) return showDay(+day.dataset.day);
+    const ab = t.closest("[data-act]"); if (ab) return act(ab);
     const tr = t.closest("tr[data-u]"); if (tr) return showUser(tr.dataset.u);
   });
   return { load, shown() { if (!data && cloud.loggedIn()) load(); } };
