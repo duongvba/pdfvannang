@@ -44,8 +44,8 @@ const CSS = `
 .xp-tat { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font-size: 13px; }
 .xp-tat input { padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--sheet); color: var(--ink); font: 13px var(--font-body); max-width: 260px; }
 #xpWrap { max-height: 60vh; overflow: auto; } #xpWrap thead th { position: sticky; top: 0; background: var(--sheet); z-index: 1; box-shadow: inset 0 -1px var(--line); }
-#xpWrap td.fn { font: 12.5px ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
-.xp-tag { display: inline-block; font: 700 11px var(--font-body); padding: 2px 7px; border-radius: 999px; }
+#xpWrap td.fn { font: 12.5px ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; min-width: 240px; }
+.xp-tag { display: inline-block; font: 700 11px var(--font-body); padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
 .xp-tag.hd { background: color-mix(in srgb, #2563eb 14%, transparent); color: #2563eb; }
 .xp-tag.tb { background: color-mix(in srgb, #16a34a 14%, transparent); color: #16a34a; }
 .xp-tag.tk { background: color-mix(in srgb, #b45309 14%, transparent); color: #b45309; }
