@@ -1,6 +1,7 @@
 /* =====================================================================
    XML sang PDF hàng loạt: hóa đơn điện tử, thông báo thuế (tiếp nhận / chấp nhận), tờ khai.
-   Đặt tên file theo mẫu tùy chọn ({ngay}_{tenban}_{so}, {loai}_{tokhai}_{ky}_{tentat}…).
+   Đặt tên file giống Tách hóa đơn: bấm chọn thông tin theo thứ tự, chọn dấu ngăn cách,
+   tùy chỉnh định dạng; hoặc gõ mẫu tên tay.
    ===================================================================== */
 import { parseInvoiceXml } from "./tool_xml.mjs";
 import { invoiceHtml } from "./xml_view.mjs";
@@ -8,14 +9,29 @@ import { parseTaxXml, taxHtml, parseKy } from "./xml_tax.mjs";
 import { htmlToPdf } from "./html2pdf.mjs";
 
 const KIND = "xml";   // dùng chung lượt với Đọc hóa đơn XML
-const LS_FMT = "tachpdf_xmlpdf_fmt", LS_TAT = "tachpdf_xmlpdf_tat";
-const TOK_HD = [["ngay", "Ngày lập"], ["so", "Số HĐ"], ["kyhieu", "Ký hiệu"], ["tenban", "Tên người bán"], ["mstban", "MST người bán"], ["tenmua", "Tên người mua"], ["mstmua", "MST người mua"]];
-const TOK_TX = [["loai", "Loại (TBTN/TBCN/TK)"], ["tokhai", "Tờ khai (GTGT…)"], ["ky", "Kỳ"], ["tentat", "Tên viết tắt"], ["ten", "Tên công ty"], ["mst", "MST"], ["magd", "Mã giao dịch"], ["ngay", "Ngày"]];
-const DEF = { hd: "{ngay}_{tenban}_{so}", tx: "{loai}_{tokhai}_{ky}_{tentat}", date: "y.m.d", ky: "Q.y" };
-const STRIP = /\b(c[oô]ng ty|cty|tnhh|c[oổ] ph[aầ]n|cp|m[oộ]t th[aà]nh vi[eê]n|mtv|th[uư][oơ]ng m[aạ]i|tm|d[iị]ch v[uụ]|dv|s[aả]n xu[aấ]t|sx|x[aâ]y d[uự]ng|xd|[dđ][aầ]u t[uư]|k[yỹ] thu[aậ]t|c[oô]ng ngh[eệ]|xu[aấ]t nh[aậ]p kh[aẩ]u|xnk|t[aậ]p [dđ]o[aà]n|ph[aá]t tri[eể]n|v[aà]|doanh nghi[eệ]p t[uư] nh[aâ]n|dntn|h[oộ] kinh doanh|chi nh[aá]nh)\b/giu;
-
+const LS_FMT = "tachpdf_xmlpdf_fmt2", LS_TAT = "tachpdf_xmlpdf_tat";
+const OPTS = {
+  hd: [["ngay", "Ngày lập"], ["so", "Số hóa đơn"], ["kyhieu", "Ký hiệu"], ["tenban", "Tên người bán"], ["mstban", "MST người bán"], ["tenmua", "Tên người mua"], ["mstmua", "MST người mua"]],
+  tx: [["loai", "Loại (TBTN/TBCN/TK)"], ["tokhai", "Tờ khai (GTGT…)"], ["ky", "Kỳ tính thuế"], ["tentat", "Tên viết tắt"], ["ten", "Tên công ty"], ["mst", "Mã số thuế"], ["magd", "Mã giao dịch"], ["ngay", "Ngày"]],
+};
+const DEFG = { hd: { pick: ["ngay", "tenban", "so"], sep: "_", pre: "", suf: "", tpl: "" }, tx: { pick: ["loai", "tokhai", "ky", "tentat"], sep: "_", pre: "", suf: "", tpl: "" } };
+const fold = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+/* bỏ chữ chỉ loại hình công ty (so khớp không dấu, theo từ) */
+const P_MILD = ["tong cong ty", "cong ty", "cty", "tnhh", "co phan", "cp", "mot thanh vien", "mtv", "chi nhanh", "doanh nghiep tu nhan", "dntn", "ho kinh doanh", "hkd"];
+const P_ALL = P_MILD.concat(["thuong mai dich vu", "thuong mai", "tm", "dich vu", "dv", "tmdv", "san xuat", "sx", "xay dung", "xd", "dau tu", "ky thuat", "cong nghe", "xuat nhap khau", "xnk", "tap doan", "phat trien", "va", "&"]);
+function stripWords(name, phrases) {
+  const w = String(name || "").trim().split(/\s+/), f = w.map((x) => fold(x).replace(/[.,;]+$/, "")), ps = phrases.map((p) => p.split(" ")).sort((a, b) => b.length - a.length), out = [];
+  for (let i = 0; i < w.length;) {
+    const hit = ps.find((p) => p.every((t, j) => f[i + j] === t));
+    if (hit) { i += hit.length; continue; }
+    out.push(w[i]); i++;
+  }
+  return out.join(" ").replace(/^[\s,.-]+|[\s,.-]+$/g, "");
+}
+const noAcc = (x) => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
 const CSS = `
 .xp-cfg { display: grid; gap: 12px; }
+.xp-tat { display: grid; grid-template-columns: minmax(0, auto) minmax(160px, 260px); gap: 6px 10px; align-items: center; font-size: 13px; }
 .xp-g { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--paper); display: grid; gap: 8px; }
 .xp-g > b { font-size: 13.5px; } .xp-g small { color: var(--muted); font-weight: 400; }
 .xp-tpl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -45,19 +61,7 @@ const HTML = `
     <input type="file" id="xpDir" webkitdirectory directory multiple hidden>
   </div>
   <div class="actions" style="margin-top:0"><button class="btn sm" id="xpPickDir" type="button">📁 Chọn cả thư mục</button></div>
-  <div class="xp-cfg" id="xpCfg" hidden>
-    <div class="xp-g" id="xpGHd" hidden><b>Tên file hóa đơn <small>bấm thông tin để thêm vào mẫu, hoặc gõ thẳng</small></b>
-      <div class="xp-tpl"><input type="text" id="xpTplHd" spellcheck="false" aria-label="Mẫu tên file hóa đơn">
-        <label class="note">Ngày <select id="xpDate"><option value="y.m.d">2026.10.01</option><option value="d-m-y">01-10-2026</option><option value="d.m.y">01.10.2026</option><option value="ymd">20261001</option><option value="y-m-d">2026-10-01</option></select></label></div>
-      <div class="xp-chips" data-for="xpTplHd">${TOK_HD.map(([k, t]) => `<button type="button" data-tok="${k}">${t}</button>`).join("")}</div>
-      <div class="xp-ex" id="xpExHd"></div></div>
-    <div class="xp-g" id="xpGTx" hidden><b>Tên file hồ sơ thuế <small>thông báo, tờ khai</small></b>
-      <div class="xp-tpl"><input type="text" id="xpTplTx" spellcheck="false" aria-label="Mẫu tên file hồ sơ thuế">
-        <label class="note">Kỳ <select id="xpKy"><option value="Q.y">Q3.2026</option><option value="Q_y">Q3_2026</option><option value="Q-y">Q3-2026</option><option value="Qy">Q32026</option></select></label></div>
-      <div class="xp-chips" data-for="xpTplTx">${TOK_TX.map(([k, t]) => `<button type="button" data-tok="${k}">${t}</button>`).join("")}</div>
-      <div class="xp-ex" id="xpExTx"></div>
-      <div id="xpTatBox"></div></div>
-  </div>
+  <div class="xp-cfg" id="xpCfg" hidden></div>
   <div class="actions">
     <button class="btn primary" id="xpRun" type="button" disabled>Chuyển sang PDF</button>
     <button class="btn" id="xpSave" type="button" disabled>Tải kết quả</button>
@@ -79,15 +83,16 @@ export function initXmlPdf(D) {
   const status = (t, err) => { $("xpStatus").textContent = t; $("xpStatus").className = "status" + (err ? " err" : ""); };
   const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-  const fmt = Object.assign({}, DEF, lsGet(LS_FMT, {}));
+  const saved = lsGet(LS_FMT, {});
+  const fmt = { date: "y.m.d", ky: "Q.y", short: false, noacc: false, ...saved, hd: { ...DEFG.hd, ...(saved.hd || {}) }, tx: { ...DEFG.tx, ...(saved.tx || {}) } };
   let tat = lsGet(LS_TAT, {});
-  $("xpTplHd").value = fmt.hd; $("xpTplTx").value = fmt.tx; $("xpDate").value = fmt.date; $("xpKy").value = fmt.ky;
+  const saveFmt = () => lsSet(LS_FMT, fmt);
 
   /* ---------- tên file ---------- */
   const fdate = (iso) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "") || /^(\d{2})\/(\d{2})\/(\d{4})/.exec(iso || ""); if (!m) return "";
     const [y, mo, d] = m[0].includes("/") ? [m[3], m[2], m[1]] : [m[1], m[2], m[3]];
-    return { "y.m.d": `${y}.${mo}.${d}`, "d-m-y": `${d}-${mo}-${y}`, "d.m.y": `${d}.${mo}.${y}`, ymd: `${y}${mo}${d}`, "y-m-d": `${y}-${mo}-${d}` }[fmt.date];
+    return { "y.m.d": `${y}.${mo}.${d}`, "d-m-y": `${d}-${mo}-${y}`, "d.m.y": `${d}.${mo}.${y}`, ymd: `${y}${mo}${d}`, "y-m-d": `${y}-${mo}-${d}`, dmy: `${d}${mo}${y}` }[fmt.date];
   };
   const fky = (k) => {
     if (!k) return "";
@@ -96,20 +101,22 @@ export function initXmlPdf(D) {
     if (k.m) return `${k.bare ? "" : "T"}${String(k.m).padStart(2, "0")}${sep}${k.y}`;
     return k.y;
   };
-  const autoTat = (name) => {
-    const s = String(name || "").replace(STRIP, " ").replace(/[\s,.-]+/g, " ").trim();
-    return s || String(name || "").trim();
-  };
+  const autoTat = (name) => stripWords(name, P_ALL) || String(name || "").trim();
   const tatOf = (mst, name) => (tat[mst] != null && tat[mst] !== "" ? tat[mst] : autoTat(name));
-  function fill(tpl, v) {
-    return clean(tpl.replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? String(v[k]) : ""))
-      .replace(/([_\-. ])\1+/g, "$1").replace(/^[_\-. ]+|[_\-. ]+$/g, ""));
+  const co = (name) => { let v = fmt.short ? stripWords(name, P_MILD) || name : name; if (fmt.noacc) v = noAcc(v); return v; };
+  const tplOf = (g) => { const G = fmt[g]; return G.tpl || G.pick.map((k) => `{${k}}`).join(G.sep); };
+  function fill(g, v) {
+    const G = fmt[g];
+    let t = tplOf(g).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? String(v[k]) : ""));
+    t = clean([G.pre, t, G.suf].filter((x) => x && x.trim()).join(G.sep));
+    return t.replace(/([_\-. ])\1+/g, "$1").replace(/^[_\-. ]+|[_\-. ]+$/g, "");
   }
-  function nameOf(it) {
+  const valsOf = (it) => {
     const r = it.r;
-    if (it.type === "hd") return fill($("xpTplHd").value || DEF.hd, { ngay: fdate(r.ngay), so: r.so, kyhieu: (r.mau || "") + r.kh, tenban: r.banTen, mstban: r.banMst, tenmua: r.muaTen, mstmua: r.muaMst }) || it.base;
-    return fill($("xpTplTx").value || DEF.tx, { loai: r.code, tokhai: r.form, ky: fky(it.ky), tentat: tatOf(r.mst, r.ten), ten: r.ten, mst: r.mst, magd: r.maGD, ngay: fdate(r.kind === "tb" ? r.ngayTB : r.ngayKy || r.ngayLap) }) || it.base;
-  }
+    return it.type === "hd" ? { ngay: fdate(r.ngay), so: r.so, kyhieu: (r.mau || "") + r.kh, tenban: co(r.banTen), mstban: r.banMst, tenmua: co(r.muaTen), mstmua: r.muaMst }
+      : { loai: r.code, tokhai: r.form, ky: fky(it.ky), tentat: fmt.noacc ? noAcc(tatOf(r.mst, r.ten)) : tatOf(r.mst, r.ten), ten: co(r.ten), mst: r.mst, magd: r.maGD, ngay: fdate(r.kind === "tb" ? r.ngayTB : r.ngayKy || r.ngayLap) };
+  };
+  const nameOf = (it) => fill(it.type === "hd" ? "hd" : "tx", valsOf(it)) || it.base;
   /* kỳ của thông báo "3/2026" không rõ tháng hay quý: tra theo mã giao dịch / tờ khai cùng bộ */
   function resolveKy() {
     const byGD = new Map(), tks = [];
@@ -130,9 +137,57 @@ export function initXmlPdf(D) {
   function names() {
     const seen = new Map();
     for (const it of st.items) {
-      let n = nameOf(it) || "file", k = n.toLowerCase(), c = seen.get(k) || 0;
+      const n = nameOf(it) || "file", k = n.toLowerCase(), c = seen.get(k) || 0;
       seen.set(k, c + 1); it.out = (c ? `${n} (${c + 1})` : n) + ".pdf";
     }
+  }
+
+  /* ---------- khung đặt tên (giống Tách hóa đơn) ---------- */
+  const ICON = '<span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span>';
+  const SEPS = [["_", "Gạch dưới ( _ )"], ["-", "Gạch ngang liền ( - )"], [" - ", "Gạch ngang có cách ( - )"], [" ", "Khoảng trắng"], [".", "Dấu chấm ( . )"]];
+  function groupHtml(g) {
+    const G = fmt[g], title = g === "hd" ? "Đặt tên file hóa đơn theo" : "Đặt tên file hồ sơ thuế theo";
+    const opts = OPTS[g].map(([k, t]) => { const i = G.pick.indexOf(k); return `<button class="opt" type="button" data-g="${g}" data-k="${k}" aria-pressed="${i >= 0}"><span class="n">${i >= 0 ? i + 1 : ""}</span>${t}</button>`; }).join("");
+    const usesTat = /\{tentat\}/.test(tplOf("tx"));
+    const msts = g === "tx" ? [...new Map(st.items.filter((x) => x.type !== "hd").map((x) => [x.r.mst, x.r.ten])).entries()] : [];
+    const rows = [
+      `<div class="fmtrow"><label>Ngày</label><select data-f="date">${[["y.m.d", "2026.10.01"], ["d-m-y", "01-10-2026"], ["d.m.y", "01.10.2026"], ["ymd", "20261001"], ["y-m-d", "2026-10-01"], ["dmy", "01102026"]].map(([v, t]) => `<option value="${v}"${fmt.date === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>`,
+      g === "tx" ? `<div class="fmtrow"><label>Kỳ tính thuế</label><select data-f="ky">${[["Q.y", "Q3.2026"], ["Q_y", "Q3_2026"], ["Q-y", "Q3-2026"], ["Qy", "Q32026"]].map(([v, t]) => `<option value="${v}"${fmt.ky === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>` : "",
+      `<div class="fmtrow"><span class="fl">Tên công ty</span><span class="fchk"><label><input type="checkbox" data-f="short"${fmt.short ? " checked" : ""}> Bỏ loại hình công ty <small>(CÔNG TY TNHH, CỔ PHẦN, CHI NHÁNH…)</small></label><label><input type="checkbox" data-f="noacc"${fmt.noacc ? " checked" : ""}> Bỏ dấu tiếng Việt</label></span></div>`,
+      g === "tx" && usesTat && msts.length ? `<div class="fmtrow"><span class="fl">Tên viết tắt</span><div class="xp-tat">${msts.map(([m, t]) => `<span>${esc(t)} <small class="note">${esc(m)}</small></span><input type="text" data-mst="${esc(m)}" value="${esc(tatOf(m, t))}" spellcheck="false" aria-label="Tên viết tắt của ${esc(t)}">`).join("")}</div></div>` : "",
+      `<div class="fmtrow always"><span class="fl">Thêm chữ cố định</span><span class="fin2"><label>Phía trước <input type="text" data-gf="pre" data-g="${g}" value="${esc(G.pre)}" placeholder="VD: HD" spellcheck="false"></label><label>Phía sau <input type="text" data-gf="suf" data-g="${g}" value="${esc(G.suf)}" placeholder="VD: T10" spellcheck="false"></label></span></div>`,
+    ].join("");
+    const sum = [fmt.date !== "y.m.d" && "ngày " + fdate("2026-10-01"), g === "tx" && fmt.ky !== "Q.y" && "kỳ " + fky({ q: 3, y: "2026" }), fmt.short && "bỏ loại hình", fmt.noacc && "bỏ dấu", G.pre && "trước: " + G.pre, G.suf && "sau: " + G.suf].filter(Boolean);
+    const codes = OPTS[g].map(([k]) => `{${k}}`).join(" ");
+    return `<div class="namebox" data-box="${g}">
+      <div class="namehead"><strong>${title}</strong><small>Bấm để chọn thông tin, bấm lần nữa để bỏ. Thứ tự là thứ tự bạn bấm.</small></div>
+      <div class="opts" role="group">${opts}</div>
+      <div class="seprow"><label>Ngăn cách bằng</label><select data-gf="sep" data-g="${g}">${SEPS.map(([v, t]) => `<option value="${v}"${G.sep === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+      <details class="fmtadv"${st.openAdv?.[g] ? " open" : ""} data-adv="${g}"><summary>${ICON}<span class="ft">Tùy chỉnh định dạng tên file</span><span class="fs${sum.length ? " on" : ""}">${sum.length ? "Đang dùng: " + esc(sum.join(", ")) : g === "tx" ? "Kiểu ngày, kiểu kỳ, tên viết tắt, thêm chữ cố định…" : "Kiểu ngày, bỏ loại hình công ty, bỏ dấu, thêm chữ cố định…"}</span><span class="fgo">Tùy chỉnh</span></summary>
+        <div class="fmtbox">${rows}</div></details>
+      <div class="preview"><span class="plabel">Tên file sẽ là</span><span class="pfile" data-pv="${g}"></span><span class="psrc real">✓ theo file đầu tiên của bạn</span></div>
+      <details class="adv"${G.tpl ? " open" : ""}><summary>Gõ mẫu tên tay</summary>
+        <div class="row"><label>Mẫu tên</label><input type="text" data-tpl="${g}" value="${esc(tplOf(g))}" spellcheck="false"></div>
+        <p class="note">Gõ thêm chữ cố định tùy ý, ví dụ <code>${g === "hd" ? "HD_{ngay}_{tenban}" : "{loai}_{tokhai}_{ky}_CongTyA"}</code>. Các mã: ${codes}.${G.tpl ? ` <button class="btn sm" type="button" data-reset="${g}">Dùng lại kiểu bấm chọn</button>` : ""}</p></details>
+    </div>`;
+  }
+  function renderCfg() {
+    const gs = ["hd", "tx"].filter((g) => st.items.some((x) => (g === "hd") === (x.type === "hd")));
+    st.openAdv = st.openAdv || {};
+    $("xpCfg").querySelectorAll("details.fmtadv").forEach((d) => (st.openAdv[d.dataset.adv] = d.open));
+    $("xpCfg").innerHTML = gs.map(groupHtml).join("");
+    $("xpCfg").hidden = !gs.length;
+    refresh();
+  }
+  /* cập nhật tên mà không vẽ lại khung (giữ con trỏ khi đang gõ) */
+  function refresh() {
+    names();
+    for (const g of ["hd", "tx"]) {
+      const it = st.items.find((x) => (g === "hd") === (x.type === "hd")), el = $("xpCfg").querySelector(`[data-pv="${g}"]`);
+      if (el && it) el.textContent = it.out;
+      const t = $("xpCfg").querySelector(`[data-tpl="${g}"]`); if (t && document.activeElement !== t) t.value = tplOf(g);
+    }
+    st.items.forEach((it, i) => { const td = $("xpBody").rows[i]?.cells[3]; if (td) td.textContent = it.out; });
   }
   function renderList() {
     names();
@@ -142,30 +197,27 @@ export function initXmlPdf(D) {
     const lab = { hd: "Hóa đơn", tb: "Thông báo", tk: "Tờ khai" };
     $("xpBody").innerHTML = st.items.map((it, i) => `<tr><td class="num">${i + 1}</td><td><span class="xp-tag ${it.type}">${lab[it.type]}</span></td><td>${desc(it)}</td><td class="fn">${esc(it.out)}</td><td><button class="xp-view" type="button" data-i="${i}">Xem</button></td></tr>`).join("")
       + st.bad.map((b) => `<tr class="bad"><td></td><td colspan="3">${esc(b.name)}</td><td><span class="tag bad">${esc(b.msg)}</span></td></tr>`).join("");
-    const hd = st.items.find((x) => x.type === "hd"), tx = st.items.find((x) => x.type !== "hd");
-    $("xpGHd").hidden = !hd; $("xpGTx").hidden = !tx;
-    $("xpExHd").innerHTML = hd ? `<span>Ví dụ:</span> ${esc(hd.out)}` : "";
-    $("xpExTx").innerHTML = tx ? `<span>Ví dụ:</span> ${esc(tx.out)}` : "";
-    // tên viết tắt theo từng MST
-    const msts = [...new Map(st.items.filter((x) => x.type !== "hd").map((x) => [x.r.mst, x.r.ten])).entries()];
-    const usesTat = /\{tentat\}/.test($("xpTplTx").value);
-    $("xpTatBox").innerHTML = msts.length && usesTat ? `<div class="note" style="margin:2px 0 4px">Tên viết tắt <small>(app tự rút gọn; sửa được, nhớ cho lần sau)</small></div><div class="xp-tat">${msts.map(([m, t]) => `<span>${esc(t)} <small class="note">${esc(m)}</small></span><input type="text" data-mst="${esc(m)}" value="${esc(tatOf(m, t))}" spellcheck="false">`).join("")}</div>` : "";
+    renderCfg();
   }
-  const saveFmt = () => { fmt.hd = $("xpTplHd").value; fmt.tx = $("xpTplTx").value; fmt.date = $("xpDate").value; fmt.ky = $("xpKy").value; lsSet(LS_FMT, fmt); };
-  ["xpTplHd", "xpTplTx"].forEach((id) => $(id).addEventListener("input", () => { saveFmt(); renderList(); }));
-  ["xpDate", "xpKy"].forEach((id) => $(id).addEventListener("change", () => { saveFmt(); renderList(); }));
   $("xpCfg").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-tok]"); if (!b) return;
-    const inp = $(b.parentElement.dataset.for), tok = `{${b.dataset.tok}}`;
-    const v = inp.value, p = inp.selectionStart ?? v.length;
-    const before = v.slice(0, p), after = v.slice(p), sepL = before && !/[_\-. ]$/.test(before) ? "_" : "", sepR = after && !/^[_\-. ]/.test(after) ? "_" : "";
-    inp.value = before + sepL + tok + sepR + after; inp.focus(); saveFmt(); renderList();
+    const o = e.target.closest(".opt");
+    if (o) {
+      const G = fmt[o.dataset.g], k = o.dataset.k, i = G.pick.indexOf(k);
+      if (i >= 0) G.pick.splice(i, 1); else G.pick.push(k);
+      G.tpl = ""; saveFmt(); renderCfg(); return;
+    }
+    const rs = e.target.closest("[data-reset]"); if (rs) { fmt[rs.dataset.reset].tpl = ""; saveFmt(); renderCfg(); }
+  });
+  $("xpCfg").addEventListener("change", (e) => {
+    const t = e.target, f = t.dataset.f, gf = t.dataset.gf;
+    if (f) { fmt[f] = t.type === "checkbox" ? t.checked : t.value; saveFmt(); renderCfg(); }
+    else if (gf === "sep") { fmt[t.dataset.g].sep = t.value; saveFmt(); renderCfg(); }
   });
   $("xpCfg").addEventListener("input", (e) => {
-    const m = e.target.dataset.mst; if (m === undefined) return;
-    tat[m] = e.target.value.trim(); lsSet(LS_TAT, tat);
-    names(); st.items.forEach((it, i) => { const td = $("xpBody").rows[i]?.cells[3]; if (td) td.textContent = it.out; });
-    const tx = st.items.find((x) => x.type !== "hd"); if (tx) $("xpExTx").innerHTML = `<span>Ví dụ:</span> ${esc(tx.out)}`;
+    const t = e.target;
+    if (t.dataset.gf === "pre" || t.dataset.gf === "suf") { fmt[t.dataset.g][t.dataset.gf] = t.value; saveFmt(); refresh(); }
+    else if (t.dataset.tpl) { fmt[t.dataset.tpl].tpl = t.value.trim() === fmt[t.dataset.tpl].pick.map((k) => `{${k}}`).join(fmt[t.dataset.tpl].sep) ? "" : t.value; saveFmt(); refresh(); }
+    else if (t.dataset.mst !== undefined) { tat[t.dataset.mst] = t.value.trim(); lsSet(LS_TAT, tat); refresh(); }
   });
 
   /* ---------- đọc file ---------- */
@@ -199,7 +251,7 @@ export function initXmlPdf(D) {
       st.bad.push({ name: x.name, msg: "Chưa hỗ trợ loại XML này" });
     }
     resolveKy();
-    $("xpCfg").hidden = !st.items.length; $("xpList").hidden = false; renderList();
+    $("xpList").hidden = false; renderList();
     $("xpRun").disabled = !st.items.length;
     const c = (t) => st.items.filter((x) => x.type === t).length;
     status(st.items.length ? `Đọc được ${[c("hd") && c("hd") + " hóa đơn", c("tb") && c("tb") + " thông báo", c("tk") && c("tk") + " tờ khai"].filter(Boolean).join(", ")}${st.bad.length ? `, ${st.bad.length} file không dùng được` : ""}. Chỉnh mẫu tên rồi bấm "Chuyển sang PDF".` : "Không có file XML nào dùng được.", !st.items.length);
