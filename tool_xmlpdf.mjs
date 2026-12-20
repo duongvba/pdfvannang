@@ -129,7 +129,8 @@ export function initXmlPdf(D) {
     for (const it of st.items) {
       if (!it.ky || !it.ky.bare) continue;
       const g = byGD.get(it.r.maGD);
-      const tk = tks.find((t) => t.r.mst === it.r.mst && t.r.form === it.r.form && t.ky.y === it.ky.y && (t.ky.q === it.ky.m || t.ky.m === it.ky.m));
+      const same = (t) => t.r.mst === it.r.mst && t.r.form === it.r.form && t.ky.y === it.ky.y;
+      const tk = tks.find((t) => same(t) && t.ky.m === it.ky.m) || tks.find((t) => same(t) && t.ky.q === it.ky.m);
       const ref = (g && g.y === it.ky.y ? g : null) || (tk ? tk.ky : null);
       if (ref) it.ky = ref.q ? { q: it.ky.m, y: it.ky.y } : { m: it.ky.m, y: it.ky.y };
     }
