@@ -715,6 +715,7 @@ export function initSua(D) {
         } catch (e) { console.warn(e); bad.push(files[i].name); }
         q("#suBbar").style.width = Math.round(((i + 1) / files.length) * 100) + "%";
       }
+      if (outs.length) D.trialUse("sua", outs.length);
       if (outs.length === 1) D.offerSave(outs[0].name, new Blob([outs[0].bytes], { type: "application/pdf" }));
       else if (outs.length) {
         const zip = new JSZip(); outs.forEach((o) => zip.file(o.name, o.bytes, { binary: true }));
@@ -882,6 +883,7 @@ export function initSua(D) {
       const bytes = await out.save();
       const name = st.file.name.replace(/\.pdf$/i, "") + "_dasua.pdf";
       D.offerSave(name, new Blob([bytes], { type: "application/pdf" }));
+      D.trialUse("sua", 1);
       st.dirty = false;
       status(`Đã lưu ${name} (${st.pages.length} trang, ${D.fmtMB(bytes.length)}). Có thể sửa tiếp và lưu lại.`);
     } catch (e) { console.error(e); status("Lỗi khi lưu: " + (e.message || e), true); }

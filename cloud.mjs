@@ -77,11 +77,11 @@ export async function admin(op, args = {}) {
 export function logout() { del(LS_SESS); del(LS_ACCT); acct.data = null; acct.checkedAt = 0; acct.error = ""; try { window.google?.accounts?.id?.disableAutoSelect(); } catch {} }
 
 /* Trả về true nếu có dữ liệu dùng được (mới từ máy chủ hoặc bản lưu còn hạn khi mất mạng) */
-export async function refresh(device, maxAgeMs = 0) {
+export async function refresh(device, maxAgeMs = 0, open = false) {
   if (!CLOUD || !get(LS_SESS)) return false;
   if (acct.data && Date.now() - acct.checkedAt < maxAgeMs) return true;
   try {
-    const r = await call("status", { session: get(LS_SESS), device });
+    const r = await call("status", open ? { session: get(LS_SESS), device, open: 1 } : { session: get(LS_SESS), device });
     if (!r.ok) { if (r.code === "auth") logout(); acct.error = r.msg || "Lỗi máy chủ"; return false; }
     save(r); return true;
   } catch (e) {

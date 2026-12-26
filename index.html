@@ -1315,7 +1315,7 @@ async function initLic() {
   }
   renderLic();
   if (cloud.CLOUD) {
-    if (await cloud.refresh(lic.mid, 0)) renderLic();   // tự bỏ qua nếu chưa có phiên
+    if (await cloud.refresh(lic.mid, 0, true)) renderLic();   // tự bỏ qua nếu chưa có phiên; đếm 1 lượt mở app
     if (!cloud.loggedIn()) showLoginButton();
   }
 }
@@ -1342,7 +1342,7 @@ $("btnRemoveLic").addEventListener("click", () => {
   lsDel(LS.key); lic.ok = false; lic.info = null; licMsg("Đã gỡ mã kích hoạt trên máy này.", "ok"); renderLic();
 });
 /* ---------- lượt dùng thử: một chỗ cho mọi công cụ ---------- */
-const FREE = { hd: FREE_QUOTA, xml: 100, nhan: 100, trich: 100, dong: 50, che: 10, sosanh: 10, nen: 10, tron: 50, word: 30, excel: 30, matkhau: 50, ghep: -1, sua: -1, chup: -1, tachtrang: -1, anh: -1, free: -1 };   // -1 = miễn phí
+const FREE = { hd: FREE_QUOTA, xml: 100, nhan: 100, trich: 100, dong: 50, che: 10, sosanh: 10, nen: 10, tron: 50, word: 30, excel: 30, matkhau: 50, ghep: -1, sua: -1, chup: -1, tachtrang: -1, anh: -1, nennho: -1, free: -1 };   // -1 = miễn phí
 const NEN_FREE_MB = 50;   // nén file nhỏ hơn mức này: miễn phí     // khi chưa nối máy chủ
 const LOCAL_KEY = { hd: LS.used, nen: "tachpdf_nen", nhan: "tachpdf_t_nhan", trich: "tachpdf_t_trich", che: "tachpdf_t_che", sosanh: "tachpdf_t_sosanh", chup: "tachpdf_t_chup", xml: "tachpdf_t_xml", ghep: "tachpdf_t_ghep", dong: "tachpdf_t_dong", tron: "tachpdf_t_tron", word: "tachpdf_t_word", excel: "tachpdf_t_excel", tachtrang: "tachpdf_t_tt", anh: "tachpdf_t_anh" };
 const localUsed = (k) => parseInt(lsGet(LOCAL_KEY[k]) || "0", 10) || 0;
@@ -2055,7 +2055,7 @@ $("btnNen").addEventListener("click", async () => {
       nenLock(false); return;
     }
     nen.out = res.bytes; nen.res = res;
-    if (nenBig) consume("nen", 1);
+    consume(nenBig ? "nen" : "nennho", 1);
     $("nenBar").style.width = "100%";
     const before = nen.bytes.length, after = res.bytes.length;
     $("nenFrom").textContent = fmtMB(before); $("nenTo").textContent = fmtMB(after);

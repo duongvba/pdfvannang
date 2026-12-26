@@ -3,8 +3,8 @@
    Dữ liệu lấy từ máy chủ bản quyền (action "stats"), máy chủ tự kiểm tra email quản trị.
    Bấm vào thẻ số liệu, cột biểu đồ, thanh công cụ, dòng khách → mở bảng chi tiết bên phải.
    ===================================================================== */
-const KNAME = { hd: "Tách hóa đơn", xml: "Đọc hóa đơn XML", nhan: "Tách theo nhãn", trich: "Trích xuất ra Excel", dong: "Đóng dấu", tron: "Trộn thư", word: "PDF sang Word", excel: "PDF sang Excel", matkhau: "Mật khẩu PDF", nen: "Nén PDF", che: "Che thông tin", sosanh: "So sánh 2 bản", ghep: "Ghép trang", chup: "Chụp giấy tờ", tachtrang: "Tách trang", anh: "PDF sang ảnh" };
-const UNIT = { hd: "hóa đơn", xml: "hóa đơn", nhan: "file", trich: "file", dong: "file", tron: "file", word: "trang", excel: "trang", matkhau: "file", nen: "file lớn", che: "lần", sosanh: "lần" };
+const KNAME = { hd: "Tách hóa đơn", xml: "Đọc hóa đơn XML", nhan: "Tách theo nhãn", trich: "Trích xuất ra Excel", dong: "Đóng dấu", tron: "Trộn thư", word: "PDF sang Word", excel: "PDF sang Excel", matkhau: "Mật khẩu PDF", nen: "Nén PDF", che: "Che thông tin", sosanh: "So sánh 2 bản", ghep: "Ghép trang", chup: "Chụp giấy tờ", tachtrang: "Tách trang", anh: "PDF sang ảnh", sua: "Sửa PDF", nennho: "Nén file nhỏ" };
+const UNIT = { hd: "hóa đơn", xml: "hóa đơn", nhan: "file", trich: "file", dong: "file", tron: "file", word: "trang", excel: "trang", matkhau: "file", nen: "file lớn", che: "lần", sosanh: "lần", ghep: "lần", chup: "lần", tachtrang: "file", anh: "ảnh", sua: "file", nennho: "file" };
 const HOT = 0.7;   // khách tiềm năng: đã dùng từ 70% lượt dùng thử của một công cụ
 const DAY = 864e5;
 
@@ -291,7 +291,7 @@ export function initThongKe(D, cloud) {
     const usage = kinds.map(({ kd, n, f }) => { const r = f > 0 ? n / f : 0; return `<span>${esc(KNAME[kd] || kd)}</span><span class="track"><span class="${!pro && r >= HOT ? "hi" : ""}" style="width:${f > 0 ? Math.min(100, r * 100) : n ? 100 : 0}%"></span></span><span class="n">${fmtN(n)}${f > 0 && !pro ? " / " + fmtN(f) : ""} ${UNIT[kd] || ""}</span>`; }).join("");
     openDrawer({ icon: "users", color: avColor(u.email), title: u.name || u.email, sub: `${esc(u.email)} · ${planTag(u)}`, sum: `Đăng ký ${fmtD(u.created)} · dùng lần cuối ${ago(u.last, A.N)}`, emails: [u.email],
       body: `<div class="tkstats"><div><small>Gói</small><b>${pro ? esc(u.plan) : A.expired(u) ? "Hết hạn" : "Dùng thử"}</b>${u.expires ? `<small>${pro ? "đến" : "từ"} ${fmtD(u.expires)}</small>` : pro ? "<small>vĩnh viễn</small>" : ""}</div>
-        <div><small>Tổng lượt dùng</small><b>${fmtN(A.tot(u))}</b><small>${u.devices} máy</small></div><div><small>Đã thanh toán</small><b>${fmtM(paid)}</b><small>${ords.length} đơn</small></div></div>
+        <div><small>Tổng lượt dùng</small><b>${fmtN(A.tot(u))}</b><small>${u.devices} máy · mở app ${fmtN(u.opens || 0)} lần</small></div><div><small>Đã thanh toán</small><b>${fmtM(paid)}</b><small>${ords.length} đơn</small></div></div>
         <div class="tksec">Đổi gói cho khách</div>
         <div class="tkact">
           <button class="tkab pro" type="button" data-act="plan" data-email="${esc(u.email)}" data-months="6">PRO 6 tháng</button>
