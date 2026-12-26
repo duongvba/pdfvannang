@@ -11,7 +11,9 @@ const set = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const del = (k) => { try { localStorage.removeItem(k); } catch {} };
 
 export const acct = { data: null, checkedAt: 0, offline: false, error: "" };
-try { const c = JSON.parse(get(LS_ACCT) || "null"); if (c && c.data) Object.assign(acct, { data: c.data, checkedAt: c.checkedAt || 0 }); } catch {}
+/* dữ liệu tài khoản hợp lệ phải có email và bảng lượt dùng; thiếu thì coi như chưa đăng nhập (tránh treo khung bản quyền) */
+const valid = (d) => !!(d && typeof d === "object" && d.email && d.plan && d.trial && typeof d.trial === "object");
+try { const c = JSON.parse(get(LS_ACCT) || "null"); if (c && valid(c.data)) Object.assign(acct, { data: c.data, checkedAt: c.checkedAt || 0 }); else if (c) del(LS_ACCT); } catch { del(LS_ACCT); }
 
 export const loggedIn = () => !!get(LS_SESS) && !!acct.data;
 
@@ -42,8 +44,10 @@ async function call(action, body, timeoutMs = 20000) {
 }
 
 function save(data) {
+  if (!valid(data)) { console.warn("Bỏ qua dữ liệu tài khoản không hợp lệ", data); return false; }
   acct.data = data; acct.checkedAt = Date.now(); acct.offline = false; acct.error = "";
   set(LS_ACCT, JSON.stringify({ data, checkedAt: acct.checkedAt }));
+  return true;
 }
 
 /* thông tin công khai cho trang Bảng giá */
@@ -83,7 +87,7 @@ export async function refresh(device, maxAgeMs = 0, open = false) {
   try {
     const r = await call("status", open ? { session: get(LS_SESS), device, open: 1 } : { session: get(LS_SESS), device });
     if (!r.ok) { if (r.code === "auth") logout(); acct.error = r.msg || "Lỗi máy chủ"; return false; }
-    save(r); return true;
+    return save(r) || !!acct.data;
   } catch (e) {
     acct.offline = true; acct.error = "Không kết nối được máy chủ bản quyền (kiểm tra mạng).";
     return !!acct.data;
@@ -138,7 +142,7 @@ export async function renderLoginButton(el, device, onDone, onError) {
         try {
           const r = await call("login", { idToken: resp.credential, device });
           if (!r.ok) throw new Error(r.msg || "Đăng nhập không thành công");
-          set(LS_SESS, r.session); delete r.session; save(r); onDone(r);
+          set(LS_SESS, r.session); delete r.session; if (!save(r)) throw new Error("Máy chủ trả về thông tin tài khoản không đầy đủ, thử đăng nhập lại."); onDone(r);
         } catch (e) { onError(e.message); }
       },
     });
